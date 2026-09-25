@@ -1,0 +1,25 @@
+import { QueryClient } from '@tanstack/react-query'
+
+import { ApiError } from '#/features/sirc/api/client'
+
+export function getContext() {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        gcTime: 5 * 60_000,
+        refetchOnWindowFocus: false,
+        retry: (failureCount, error) =>
+          !(error instanceof ApiError && error.status < 500) &&
+          failureCount < 1,
+      },
+      mutations: {
+        retry: false,
+      },
+    },
+  })
+
+  return {
+    queryClient,
+  }
+}
