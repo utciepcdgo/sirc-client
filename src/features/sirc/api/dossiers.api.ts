@@ -87,17 +87,31 @@ export async function createCandidacySubstitution({
   registrationId,
   cause,
   reason,
+  destinationApplicationId,
+  originalMemberId,
 }: {
   registrationId: number
   cause: SubstitutionCause
   reason: string
+  destinationApplicationId?: number
+  originalMemberId?: number
 }): Promise<CandidacySubstitution> {
   const payload = await apiRequest<unknown>(
-    `/api/sirc/registrations/${registrationId}/substitutions`,
+    `/api/sirc/registrations/${registrationId}/${cause === 'data_correction' ? 'data-corrections' : 'substitutions'}`,
     {
       method: 'POST',
       headers: { 'Idempotency-Key': crypto.randomUUID() },
-      body: { cause, reason: reason.trim() },
+      body: {
+        ...(cause === 'data_correction'
+          ? {}
+          : { cause, reason: reason.trim() }),
+        ...(originalMemberId === undefined
+          ? {}
+          : { original_member_id: originalMemberId }),
+        ...(destinationApplicationId === undefined
+          ? {}
+          : { destination_application_id: destinationApplicationId }),
+      },
     },
   )
 

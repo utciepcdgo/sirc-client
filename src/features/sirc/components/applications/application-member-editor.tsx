@@ -13,6 +13,7 @@ import {
   UserPlusIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
+import { format } from 'date-fns'
 
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
@@ -52,17 +53,22 @@ import {
   isMemberInformationComplete,
 } from '#/features/sirc/components/applications/application-member-details-form'
 import { ApplicationMemberDocumentsForm } from '#/features/sirc/components/applications/application-member-documents-form'
+import { ApplicationDraftRegistrationActions } from '#/features/sirc/components/applications/application-draft-registration-actions'
+import { CivilPlaceFields } from '#/features/sirc/components/applications/civil-place-fields'
 import { CountryCombobox } from '#/features/sirc/components/applications/country-combobox'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
 import {
-  officeLabel,
-  registrationActorLabel,
+  candidacyContextLabel,
   registrationRoleAccess,
   registrationTerritory,
   roleLabel,
 } from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
+import {
+  identityStepErrors,
+  identityStepFields,
+} from '#/features/sirc/lib/identity-step-validation'
 
 type Registration = ApplicationDraft['registrations'][number]
 type MemberRole = Registration['members'][number]['role']
@@ -90,11 +96,13 @@ export function ApplicationMemberEditor({
   registration,
   process,
   canEdit,
+  canRemoveRegistration,
 }: {
   application: ApplicationDraft
   registration: Registration
   process: SircProcess
   canEdit: boolean
+  canRemoveRegistration: boolean
 }) {
   const [activeEditor, setActiveEditor] = useState<{
     role: MemberRole
@@ -112,15 +120,24 @@ export function ApplicationMemberEditor({
     process,
     municipalitiesQuery.data,
   )
-  const actorLabel = registrationActorLabel(application, process)
+  const demarcation =
+    territory.kind === 'district'
+      ? [`Distrito ${territory.mark}`, territory.headName].filter(Boolean).join(', ')
+      : territory.label
+  const postulation = candidacyContextLabel(
+    registration.office_type,
+    registration.election_principle,
+    territory.kind === 'district',
+    registration.list_position,
+  )
   const activeMember = activeRole
     ? registration.members.find((item) => item.role === activeRole)
     : undefined
 
   return (
     <article>
-      <div className="flex gap-4 px-5 py-4">
-        <div className="w-20 shrink-0 text-center">
+      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:w-20 sm:text-center">
           <p
             className={`leading-none font-semibold tracking-tight ${
               territory.kind === 'district'
@@ -131,7 +148,7 @@ export function ApplicationMemberEditor({
             {territory.mark}
           </p>
           {territory.headName ? (
-            <Badge variant="outline" className="mt-2 text-xs">
+            <Badge variant="outline" className="text-xs sm:mt-2">
               {territory.headName}
             </Badge>
           ) : null}
@@ -159,9 +176,9 @@ export function ApplicationMemberEditor({
             return (
               <li
                 key={access.role}
-                className="flex items-center justify-between gap-3"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
               >
-                <div className="min-w-0">
+                <div className="min-w-28 flex-1">
                   <p className="text-xs text-muted-foreground">
                     {roleLabel(access.role)}
                   </p>
@@ -228,11 +245,42 @@ export function ApplicationMemberEditor({
           })}
         </ul>
 
+        {registration.supersedes ? (
+          <Button
+            variant="outline"
+            size="sm"
+            className="shrink-0 self-start sm:self-center"
+            render={<Link
+              to="/solicitudes/$applicationId/candidaturas/$registrationId"
+              params={{
+                applicationId: String(registration.supersedes.registration_application_id),
+                registrationId: String(registration.supersedes.id),
+              }}
+              preload="intent"
+            />}
+            nativeButton={false}
+          >
+            <FolderSearchIcon data-icon="inline-start" />
+            Registro anterior
+          </Button>
+        ) : null}
+        {canRemoveRegistration ||
+        (canEdit &&
+          registration.is_data_correction &&
+          accesses.some((access) => access.canCapture)) ? (
+          <ApplicationDraftRegistrationActions
+            applicationId={application.id}
+            registrationId={registration.id}
+            lockVersion={application.lock_version}
+            label={[demarcation, postulation].filter(Boolean).join(' · ')}
+            isSubstitution={registration.registration_type === 'substitution'}
+          />
+        ) : null}
         {!canEdit ? (
           <Button
             variant="outline"
             size="sm"
-            className="shrink-0 self-center"
+            className="shrink-0 self-start sm:self-center"
             render={
               <Link
                 to="/solicitudes/$applicationId/candidaturas/$registrationId"
@@ -258,32 +306,20 @@ export function ApplicationMemberEditor({
         }}
       >
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
-          <DialogHeader className="shrink-0 px-5 py-4 pr-14">
-            <DialogTitle>
-              {activeRole
-                ? activeEditor?.mode === 'documents'
-                  ? `Documentos de la candidatura ${roleLabel(activeRole).toLowerCase()}`
-                  : `${activeMember ? 'Editar' : 'Capturar'} candidatura ${roleLabel(activeRole).toLowerCase()}`
-                : 'Candidatura'}
-            </DialogTitle>
-            <DialogDescription className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-medium text-foreground">
-                {officeLabel(registration.office_type)}
-                {registration.list_position
-                  ? ` · posición ${registration.list_position}`
-                  : ''}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{territory.label}</span>
-              {territory.headName ? (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <span>{territory.headName}</span>
-                </>
-              ) : null}
-              <span aria-hidden="true">·</span>
-              <span>{actorLabel}</span>
-            </DialogDescription>
+          <DialogHeader className="shrink-0 gap-4 px-5 py-4 pr-14 text-left">
+            <div className="flex min-w-0 flex-col gap-1">
+              <DialogTitle>
+                {activeRole
+                  ? activeEditor?.mode === 'documents'
+                    ? `Documentos: ${roleLabel(activeRole).toLowerCase()}`
+                    : `${activeMember ? 'Editar' : 'Capturar'} ${roleLabel(activeRole).toLowerCase()}`
+                  : 'Candidatura'}
+              </DialogTitle>
+              <DialogDescription className="break-words">
+                {demarcation}
+                {postulation ? ` · ${postulation}` : ''}
+              </DialogDescription>
+            </div>
           </DialogHeader>
 
           {activeRole ? (
@@ -356,7 +392,7 @@ function CandidateIdentityForm({
     mutationFn: getCandidateIdentitySuggestion,
   })
   const isPending = draftMutation.isPending
-  const today = new Date().toISOString().slice(0, 10)
+  const today = format(new Date(), 'yyyy-MM-dd')
 
   const form = useForm({
     defaultValues: {
@@ -443,6 +479,32 @@ function CandidateIdentityForm({
     )
     if (mexico) form.setFieldValue('birthCountryId', String(mexico.id))
   }, [countriesQuery.data, form])
+
+  function validateStep(target: number) {
+    const errors = identityStepErrors(form.state.values, target, today)
+    for (const name of identityStepFields[target] ?? []) {
+      form.setFieldMeta(name, (meta) => ({
+        ...meta,
+        isTouched: true,
+        errorMap: { ...meta.errorMap, onSubmit: errors[name] },
+      }))
+    }
+    if (Object.keys(errors).length) {
+      setStep(target)
+      setRequestError(new Error(Object.values(errors).join(' ')))
+      return false
+    }
+    setRequestError(null)
+    return true
+  }
+
+  async function submitIdentity() {
+    if (isPending) return
+    for (let target = 0; target <= candidateIdentityLastStep; target++) {
+      if (!validateStep(target)) return
+    }
+    await form.handleSubmit()
+  }
 
   type TextName =
     | 'paternalSurname'
@@ -622,11 +684,16 @@ function CandidateIdentityForm({
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
       <form
+        noValidate
         className="mx-auto flex max-w-5xl flex-col gap-6"
         onSubmit={(event) => {
           event.preventDefault()
           event.stopPropagation()
-          void form.handleSubmit()
+          if (step < candidateIdentityLastStep) {
+            if (validateStep(step)) setStep((current) => current + 1)
+          } else {
+            void submitIdentity()
+          }
         }}
       >
         <ApiErrorAlert error={requestError ?? countriesQuery.error} />
@@ -634,8 +701,8 @@ function CandidateIdentityForm({
         <FormStepIndicator steps={candidateIdentitySteps} currentStep={step} />
 
         <p className="text-xs text-muted-foreground">
-          La información se guardará en la solicitud al terminar esta
-          integración. Por seguridad, no se conserva una copia en el navegador.
+          Los primeros tres pasos se guardan al seleccionar «Integrar y
+          continuar».
         </p>
 
         <FieldSet hidden={step !== 0}>
@@ -716,7 +783,13 @@ function CandidateIdentityForm({
                       id={field.name}
                       countries={countriesQuery.data ?? []}
                       value={field.state.value}
-                      onValueChange={field.handleChange}
+                      onValueChange={(value) => {
+                        if (value !== field.state.value) {
+                          field.handleChange(value)
+                          form.setFieldValue('birthStateName', '')
+                          form.setFieldValue('birthMunicipalityName', '')
+                        }
+                      }}
                       invalid={!field.state.meta.isValid}
                       loading={countriesQuery.isPending}
                     />
@@ -726,16 +799,47 @@ function CandidateIdentityForm({
                   </Field>
                 )}
               </form.Field>
-              <TextField
+              <form.Field
                 name="birthStateName"
-                label="Estado de nacimiento"
-                required
-              />
-              <TextField
-                name="birthMunicipalityName"
-                label="Municipio de nacimiento"
-                required
-              />
+                validators={{
+                  onSubmit: ({ value }) =>
+                    value.trim()
+                      ? undefined
+                      : 'Falta el estado, provincia o región de nacimiento.',
+                }}
+              >
+                {(stateField) => (
+                  <form.Field
+                    name="birthMunicipalityName"
+                    validators={{
+                      onSubmit: ({ value }) =>
+                        value.trim()
+                          ? undefined
+                          : 'Falta el municipio, ciudad o localidad de nacimiento.',
+                    }}
+                  >
+                    {(municipalityField) => (
+                      <form.Subscribe
+                        selector={(state) => state.values.birthCountryId}
+                      >
+                        {(countryId) => (
+                          <CivilPlaceFields
+                            stateField={stateField}
+                            municipalityField={municipalityField}
+                            foreign={Boolean(
+                              countriesQuery.data?.some(
+                                (country) =>
+                                  String(country.id) === countryId &&
+                                  country.alpha3 !== 'MEX',
+                              ),
+                            )}
+                          />
+                        )}
+                      </form.Subscribe>
+                    )}
+                  </form.Field>
+                )}
+              </form.Field>
               <form.Field
                 name="birthDate"
                 validators={{
@@ -840,11 +944,9 @@ function CandidateIdentityForm({
           {step < candidateIdentityLastStep ? (
             <Button
               type="button"
-              onClick={() =>
-                setStep((current) =>
-                  Math.min(current + 1, candidateIdentityLastStep),
-                )
-              }
+              onClick={() => {
+                if (validateStep(step)) setStep((current) => current + 1)
+              }}
             >
               Continuar
               <ChevronRightIcon data-icon="inline-end" />

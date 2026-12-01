@@ -4,6 +4,7 @@ const dossierDocumentSchema = z.object({
   id: z.number().int().positive(),
   type: z.string(),
   name: z.string(),
+  label: z.string().nullish(),
   mime_type: z.string(),
   size_bytes: z.number().int().nonnegative(),
   sha256: z.string().nullable(),
@@ -32,6 +33,8 @@ const registrationRequirementSchema = z.object({
   instance: z.enum(['first', 'second']),
   subject: z.string(),
   reason: z.string(),
+  member_ids: z.array(z.number().int().positive()).nullable().optional(),
+  historical_only: z.boolean().optional(),
   legal_basis: z.array(z.record(z.string(), z.unknown())),
   unmet_rule_codes: z.array(z.string()),
   status: z.enum([
@@ -63,6 +66,8 @@ const timelineEntrySchema = z.object({
 })
 
 export const substitutionCauseSchema = z.enum([
+  'during_registration',
+  'data_correction',
   'renunciation',
   'death',
   'incapacity',
@@ -70,13 +75,23 @@ export const substitutionCauseSchema = z.enum([
   'other_legal_cause',
 ])
 
+const substitutionMemberSchema = z.object({
+  id: z.number().int().positive(),
+  role: z.enum(['primary', 'substitute']),
+  name: z.string(),
+})
+
 const substitutionSummarySchema = z.object({
   id: z.number().int().positive(),
   cause: substitutionCauseSchema,
   reason: z.string(),
   status: z.enum(['pending', 'approved', 'rejected', 'cancelled']),
   original_registration_id: z.number().int().positive(),
+  original_member_id: z.number().int().positive().nullish(),
+  original_member: substitutionMemberSchema.nullish(),
   original_application_id: z.number().int().positive(),
+  origin_registration_id: z.number().int().positive().optional(),
+  origin_application_id: z.number().int().positive().optional(),
   replacement_registration_id: z.number().int().positive(),
   replacement_application_id: z.number().int().positive(),
   requested_at: z.string(),
@@ -106,6 +121,26 @@ export const registrationDossierSchema = z.object({
     can_start_substitution: z.boolean().default(false),
     substitution_unavailable_reason: z.string().nullable().default(null),
     allowed_substitution_causes: z.array(substitutionCauseSchema).default([]),
+    substitution_members: z.array(substitutionMemberSchema).default([]),
+    compatible_substitution_drafts: z
+      .array(
+        z.object({
+          id: z.number().int().positive(),
+          registrations_count: z.number().int().nonnegative(),
+          updated_at: z.string(),
+        }),
+      )
+      .default([]),
+    correction_members: z.array(substitutionMemberSchema).default([]),
+    compatible_correction_drafts: z
+      .array(
+        z.object({
+          id: z.number().int().positive(),
+          registrations_count: z.number().int().nonnegative(),
+          updated_at: z.string(),
+        }),
+      )
+      .default([]),
   }),
   application: z.object({
     id: z.number().int().positive(),
@@ -170,9 +205,33 @@ export const registrationDossierSchema = z.object({
   }),
   substitution: substitutionSummarySchema.nullable().default(null),
   substitution_history: z.array(substitutionSummarySchema).default([]),
+  submitted_snapshot: z
+    .object({
+      members: z.array(
+        z.object({
+          id: z.number(),
+          person: z
+            .object({
+              full_name: z.string().nullish(),
+              birth_date: z.string().nullish(),
+              parity_gender: z.string().nullish(),
+              birth_country: z.object({ name: z.string() }).nullish(),
+              birth_state_name: z.string().nullish(),
+              birth_municipality_name: z.string().nullish(),
+              voter_section: z.string().nullish(),
+              voter_issue_year: z.number().nullish(),
+            })
+            .nullish(),
+          details: z.record(z.string(), z.unknown()).nullish(),
+        }),
+      ),
+    })
+    .nullish()
+    .catch(null),
   members: z.array(
     z.object({
       id: z.number().int().positive(),
+      is_substituted: z.boolean().optional(),
       role: z.enum(['primary', 'substitute']),
       origin_political_party: z
         .object({
@@ -229,6 +288,7 @@ export const candidacySubstitutionMutationSchema = z.object({
       status: z.literal('pending'),
       cause: substitutionCauseSchema,
       original_registration_id: z.number().int().positive(),
+      original_member_id: z.number().int().positive().nullish(),
       replacement_registration_id: z.number().int().positive(),
       replacement_application_id: z.number().int().positive(),
       requested_at: z.string(),

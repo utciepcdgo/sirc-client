@@ -1,18 +1,35 @@
+import { Fragment } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   CheckCircle2Icon,
   CircleAlertIcon,
+  ChevronDownIcon,
   Clock3Icon,
+  InfoIcon,
   MinusCircleIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 
 import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
+import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { Separator } from '#/components/ui/separator'
 import { Skeleton } from '#/components/ui/skeleton'
 import { applicationComplianceQueryOptions } from '#/features/sirc/api/applications.api'
+import {
+  groupComplianceByElection,
+  parityPartyLabel,
+} from '#/features/sirc/lib/compliance-presentation'
+import type { z } from 'zod'
+import type { youngPersonReviewSchema } from '#/features/sirc/schemas/application.schemas'
+
+type YoungPersonReview = z.infer<typeof youngPersonReviewSchema>
 
 type ComplianceStatus =
   'met' | 'not_met' | 'in_progress' | 'not_applicable' | 'not_required'
@@ -54,8 +71,14 @@ const STATUS_META: Record<
 
 export function ApplicationCompliancePanel({
   applicationId,
+  directPartyId,
+  lockVersion,
+  territoryByRegistration,
 }: {
   applicationId: number
+  directPartyId: number | null
+  lockVersion: number
+  territoryByRegistration?: ReadonlyMap<number, string>
 }) {
   const query = useQuery(applicationComplianceQueryOptions(applicationId))
 
@@ -84,31 +107,16 @@ export function ApplicationCompliancePanel({
   }
 
   const summary = query.data
-  const captureComplete =
-    summary.capture.expected_people > 0 &&
-    summary.capture.captured_people >= summary.capture.expected_people
-
+  const electionGroups = groupComplianceByElection(summary)
+  const showElection = electionGroups.length > 1
   return (
     <Card>
       <CardHeader className="border-b">
-        <div className="flex items-center justify-between gap-3">
-          <CardTitle className="text-sm">
-            Cumplimiento de la solicitud
-          </CardTitle>
-          <Badge variant={captureComplete ? 'success' : 'information'}>
-            {captureComplete ? (
-              <CheckCircle2Icon aria-hidden="true" />
-            ) : (
-              <Clock3Icon aria-hidden="true" />
-            )}
-            {captureComplete ? 'Integrantes capturados' : 'Captura en curso'}
-          </Badge>
-        </div>
+        <CardTitle className="text-base">Resumen de cumplimiento</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <p className="text-muted-foreground">
-          Compara la captura con las cantidades configuradas. No acredita
-          requisitos ni sustituye la revisión del IEPC.
+          La acreditación de requisitos corresponde al IEPC.
         </p>
         {summary.capture.received_documents !== undefined ? (
           <p>
@@ -116,17 +124,14 @@ export function ApplicationCompliancePanel({
             Verificados por el IEPC: {summary.capture.verified_documents ?? 0}.
           </p>
         ) : null}
-        <section aria-labelledby="capture-progress-title" className="space-y-3">
-          <div>
-            <h3 id="capture-progress-title" className="font-medium">
-              Personas de las fórmulas
-            </h3>
-            <p className="mt-1 text-muted-foreground">
-              {summary.capture.captured_people} de{' '}
-              {summary.capture.expected_people} personas capturadas
-            </p>
-          </div>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+        <section
+          aria-labelledby="capture-progress-title"
+          className="flex flex-col gap-2"
+        >
+          <h3 id="capture-progress-title" className="font-medium">
+            Integrantes por sexo
+          </h3>
+          <dl className="grid grid-cols-2 gap-x-5 gap-y-2 sm:grid-cols-4">
             <SexCount label="Mujeres" value={summary.capture.by_sex.female} />
             <SexCount label="Hombres" value={summary.capture.by_sex.male} />
             <SexCount
@@ -140,38 +145,49 @@ export function ApplicationCompliancePanel({
           </dl>
         </section>
 
-        {summary.parity.length > 0 ? (
-          <>
+        {electionGroups.map((group) => (
+          <Fragment key={group.type}>
             <Separator />
-            <SummaryList
-              title="Paridad por partido político"
-              items={summary.parity.map((item) => ({
-                key: `${item.political_party_id ?? 'independent'}-${item.election_type}`,
-                name: `${item.political_party_name} · ${electionTypeLabel(item.election_type)}`,
-                detail: item.message,
-                status: item.status,
-              }))}
-            />
-          </>
-        ) : null}
-
-        {summary.affirmative_actions.length > 0 ? (
-          <>
-            <Separator />
-            <SummaryList
-              title="Medidas compensatorias"
-              items={summary.affirmative_actions.map((item) => ({
-                key: `${item.code}-${item.election_type}`,
-                name: `${item.name} · ${electionTypeLabel(item.election_type)}`,
-                detail:
-                  item.required_formulas > 0
-                    ? `${item.registered_formulas} de ${item.required_formulas} fórmulas necesarias. ${item.message}`
-                    : item.message,
-                status: item.status,
-              }))}
-            />
-          </>
-        ) : null}
+            <div className="flex flex-col gap-4">
+              {showElection ? (
+                <h3 className="font-semibold">
+                  {electionTypeLabel(group.type)}
+                </h3>
+              ) : null}
+              {group.parity.length > 0 ? (
+                <SummaryList
+                  title="Paridad"
+                  nested={showElection}
+                  items={group.parity.map((item) => ({
+                    key: String(item.political_party_id ?? 'independent'),
+                    name:
+                      parityPartyLabel(item, directPartyId) ?? 'Propietarias',
+                    detail:
+                      item.minimum_female_candidates > 0
+                        ? `${item.female_primary_candidates} de ${item.minimum_female_candidates} requeridas`
+                        : item.message,
+                    status: item.status,
+                  }))}
+                />
+              ) : null}
+              {group.measures.length > 0 ? (
+                <SummaryList
+                  title="Medidas compensatorias"
+                  nested={showElection}
+                  items={group.measures.map((item) => ({
+                    key: item.code,
+                    name: item.name === 'Joven' ? 'Persona joven' : item.name,
+                    detail:
+                      item.required_formulas > 0
+                        ? `${item.registered_formulas} de ${item.required_formulas} fórmulas necesarias`
+                        : undefined,
+                    status: item.status,
+                  }))}
+                />
+              ) : null}
+            </div>
+          </Fragment>
+        ))}
 
         <Separator />
         <SummaryList
@@ -185,8 +201,148 @@ export function ApplicationCompliancePanel({
             },
           ]}
         />
+        {summary.young_person_review ? (
+          <>
+            <Separator />
+            {summary.young_person_review.lock_version === lockVersion ? (
+              <YoungPersonSummary
+                review={summary.young_person_review}
+                territoryByRegistration={territoryByRegistration}
+              />
+            ) : (
+              <section className="flex flex-col gap-1">
+                <h3 className="font-medium">
+                  Revisión previa de persona joven
+                </h3>
+                <p role="status" className="text-muted-foreground">
+                  Resultado de la revisión previa pendiente de actualizar.
+                </p>
+              </section>
+            )}
+          </>
+        ) : null}
       </CardContent>
     </Card>
+  )
+}
+
+function YoungPersonSummary({
+  review,
+  territoryByRegistration,
+}: {
+  review: YoungPersonReview
+  territoryByRegistration?: ReadonlyMap<number, string>
+}) {
+  const observations = review.formulas.filter(
+    ({ status }) => status === 'observation' || status === 'pending_data',
+  )
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-1">
+        <h3 className="font-medium">Revisión previa de persona joven</h3>
+        <p className="text-xs text-muted-foreground">
+          Fórmulas distritales de mayoría relativa ({review.reference})
+        </p>
+      </div>
+      <YoungPersonCount
+        title={
+          review.scope === 'alliance'
+            ? 'Postulaciones presentadas del convenio'
+            : 'Postulaciones presentadas'
+        }
+        count={review.presented}
+      />
+      {review.current_draft ? (
+        <YoungPersonCount
+          title="Borrador actual"
+          count={review.current_draft}
+          draft
+        />
+      ) : null}
+      {observations.length ? (
+        <Collapsible>
+          <CollapsibleTrigger
+            render={<Button type="button" variant="outline" size="sm" />}
+          >
+            Observaciones por fórmula ({observations.length})
+            <ChevronDownIcon data-icon="inline-end" />
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <ul className="mt-2 divide-y rounded-lg border">
+              {observations.map((formula) => (
+                <li
+                  key={formula.registration_id}
+                  className="flex flex-col gap-1 px-3 py-2"
+                >
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">
+                      {territoryByRegistration?.get(formula.registration_id) ??
+                        `Fórmula n.º ${formula.registration_id}`}
+                    </span>
+                    <YoungPersonAttention level={formula.attention} />
+                  </div>
+                  <p className="text-sm text-muted-foreground">
+                    {formula.message}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </CollapsibleContent>
+        </Collapsible>
+      ) : null}
+    </section>
+  )
+}
+
+function YoungPersonCount({
+  title,
+  count,
+  draft = false,
+}: {
+  title: string
+  count: YoungPersonReview['presented']
+  draft?: boolean
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="font-medium">{title}</h4>
+        <YoungPersonAttention level={count.attention} />
+      </div>
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {!draft ? `Mínimo: ${count.required} · ` : null}Identificadas:{' '}
+        {count.identified} · Con actas verificadas:{' '}
+        {count.with_verified_birth_certificates}
+      </p>
+      {count.pending > 0 ? (
+        <p className="text-xs text-muted-foreground tabular-nums">
+          Pendientes de evaluación: {count.pending}
+        </p>
+      ) : count.status === 'pending_data' ? (
+        <p className="text-xs text-muted-foreground">
+          Sin fórmulas evaluables en este conjunto.
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+function YoungPersonAttention({
+  level,
+}: {
+  level?: YoungPersonReview['presented']['attention']
+}) {
+  if (!level) return null
+  const Icon = level === 'informational' ? InfoIcon : CircleAlertIcon
+  return (
+    <Badge variant={level === 'informational' ? 'information' : 'warning'}>
+      <Icon aria-hidden="true" />
+      {level === 'priority'
+        ? 'Prioritario'
+        : level === 'attention'
+          ? 'Atención'
+          : 'Informativo'}
+    </Badge>
   )
 }
 
@@ -202,31 +358,39 @@ function SexCount({ label, value }: { label: string; value: number }) {
 function SummaryList({
   title,
   items,
+  nested = false,
 }: {
   title: string
+  nested?: boolean
   items: Array<{
     key: string
-    name: string
-    detail: string
+    name?: string
+    detail?: string
     status: ComplianceStatus
   }>
 }) {
+  const Heading = nested ? 'h4' : 'h3'
   return (
-    <section className="space-y-3">
-      <h3 className="font-medium">{title}</h3>
-      <div className="space-y-4">
+    <section className="flex flex-col gap-2">
+      <Heading className="font-medium">{title}</Heading>
+      <ul className="divide-y rounded-lg border">
         {items.map((item) => (
-          <div key={item.key} className="space-y-1.5">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <p className="min-w-0 font-medium leading-snug">{item.name}</p>
-              <StatusBadge status={item.status} />
-            </div>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {item.detail}
-            </p>
-          </div>
+          <li
+            key={item.key}
+            className="grid justify-items-start gap-2 px-3 py-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] sm:items-center sm:gap-4"
+          >
+            <span className="min-w-0 font-medium">{item.name}</span>
+            {item.detail ? (
+              <p className="text-sm leading-relaxed text-muted-foreground tabular-nums">
+                {item.detail}
+              </p>
+            ) : (
+              <span aria-hidden="true" className="hidden sm:block" />
+            )}
+            <StatusBadge status={item.status} />
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }

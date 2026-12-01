@@ -55,10 +55,12 @@ import {
   municipalitiesQueryOptions,
   updateCandidateIdentity,
 } from '#/features/sirc/api/applications.api'
+import { CivilPlaceFields } from '#/features/sirc/components/applications/civil-place-fields'
 import { CountryCombobox } from '#/features/sirc/components/applications/country-combobox'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
-import { officeLabel, roleLabel } from '#/features/sirc/lib/candidacy-slots'
 import { residenceDuration } from '#/features/sirc/lib/residence-duration'
+import { normalizeDateOnly } from '#/features/sirc/lib/date-only'
+import { getEditingIdentity } from '#/features/sirc/api/editing-identity.api'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
 
@@ -104,6 +106,9 @@ export function ApplicationMemberDetailsForm({
   const [step, setStep] = useState(Math.min(Math.max(initialStep, 0), 4))
   const [lockVersion, setLockVersion] = useState(application.lock_version)
   const [requestError, setRequestError] = useState<unknown>(null)
+  const [identityLoaded, setIdentityLoaded] = useState(false)
+  const [identityLoading, setIdentityLoading] = useState(true)
+  const [identityLoadAttempt, setIdentityLoadAttempt] = useState(0)
   const [residenceCalendarOpen, setResidenceCalendarOpen] = useState(false)
   const draftMutation = useMutation(
     applicationDraftMutationOptions(queryClient),
@@ -147,7 +152,7 @@ export function ApplicationMemberDetailsForm({
         : '',
       birthStateName: person?.birth_state_name ?? '',
       birthMunicipalityName: person?.birth_municipality_name ?? '',
-      birthDate: person?.birth_date ?? '',
+      birthDate: normalizeDateOnly(person?.birth_date ?? ''),
       electorKey: '',
       voterCic: '',
       voterOcr: '',
@@ -159,11 +164,14 @@ export function ApplicationMemberDetailsForm({
       addressMunicipalityId: details?.address_municipality_id
         ? String(details.address_municipality_id)
         : '',
+      addressMunicipalityName: details?.address_municipality_name ?? '',
       addressStreet: details?.address_street ?? '',
       addressNeighborhood: details?.address_neighborhood ?? '',
       addressExteriorNumber: details?.address_exterior_number ?? '',
       addressInteriorNumber: details?.address_interior_number ?? '',
-      residenceStartedOn: details?.residence_started_on ?? '',
+      residenceStartedOn: normalizeDateOnly(
+        details?.residence_started_on ?? '',
+      ),
       measureId: registration.claimed_affirmative_action_category_id
         ? String(registration.claimed_affirmative_action_category_id)
         : 'none',
@@ -175,7 +183,7 @@ export function ApplicationMemberDetailsForm({
       previousElectionPeriod: previousPeriod,
     },
     onSubmit: async ({ value }) => {
-      if (!person) return
+      if (!person || !identityLoaded) return
       setRequestError(null)
       try {
         const canUpdateIdentity =
@@ -202,8 +210,8 @@ export function ApplicationMemberDetailsForm({
               parity_gender: value.sex as 'female' | 'male' | 'non_binary',
               curp: value.curp || null,
               elector_key: value.electorKey || null,
-              ...(value.voterCic ? { voter_cic: value.voterCic } : {}),
-              ...(value.voterOcr ? { voter_ocr: value.voterOcr } : {}),
+              voter_cic: value.voterCic || null,
+              voter_ocr: value.voterOcr || null,
               voter_section: value.voterSection || null,
               voter_issue_year: value.voterIssueYear
                 ? Number(value.voterIssueYear)
@@ -267,12 +275,16 @@ export function ApplicationMemberDetailsForm({
                             address_neighborhood: value.addressNeighborhood,
                             address_postal_code:
                               details?.address_postal_code ?? null,
-                            address_municipality_id: Number(
-                              value.addressMunicipalityId,
-                            ),
+                            address_municipality_id: value.addressMunicipalityId
+                              ? Number(value.addressMunicipalityId)
+                              : null,
+                            address_municipality_name:
+                              value.addressMunicipalityName,
                             address_state_name: value.addressStateName,
                             address_country_code: 'MX',
-                            residence_started_on: value.residenceStartedOn,
+                            residence_started_on: normalizeDateOnly(
+                              value.residenceStartedOn,
+                            ),
                             ballot_nickname:
                               member.role === 'primary'
                                 ? value.ballotNickname || null
@@ -301,6 +313,34 @@ export function ApplicationMemberDetailsForm({
   })
 
   useEffect(() => {
+    const controller = new AbortController()
+    setIdentityLoading(true)
+    setIdentityLoaded(false)
+    void getEditingIdentity(
+      application.id,
+      registration.id,
+      member.id,
+      controller.signal,
+    )
+      .then((values) => {
+        if (controller.signal.aborted) return
+        for (const name of Object.keys(values) as Array<keyof typeof values>) {
+          if (!form.getFieldMeta(name)?.isDirty)
+            form.setFieldValue(name, values[name])
+        }
+        setIdentityLoaded(true)
+        setRequestError(null)
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted) setRequestError(error)
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setIdentityLoading(false)
+      })
+    return () => controller.abort()
+  }, [application.id, registration.id, member.id, identityLoadAttempt, form])
+
+  useEffect(() => {
     setLockVersion(application.lock_version)
   }, [application.lock_version])
 
@@ -312,14 +352,19 @@ export function ApplicationMemberDetailsForm({
     if (mexico) form.setFieldValue('birthCountryId', String(mexico.id))
   }, [countriesQuery.data, form])
 
-  const municipalityItems = useMemo(
-    () =>
-      (municipalitiesQuery.data ?? []).map((municipality) => ({
-        label: uppercase(municipality.name),
-        value: String(municipality.id),
-      })),
-    [municipalitiesQuery.data],
-  )
+  useEffect(() => {
+    if (form.getFieldValue('addressMunicipalityName')) return
+    const legacyId = form.getFieldValue('addressMunicipalityId')
+    const municipality = municipalitiesQuery.data?.find(
+      (item) => String(item.id) === legacyId,
+    )
+    if (municipality)
+      form.setFieldValue(
+        'addressMunicipalityName',
+        uppercase(municipality.name),
+      )
+  }, [form, municipalitiesQuery.data])
+
   const measureItems = useMemo(
     () => [
       { label: 'NINGUNA', value: 'none' },
@@ -497,6 +542,19 @@ export function ApplicationMemberDetailsForm({
         }}
       >
         <ApiErrorAlert error={requestError ?? countriesQuery.error} />
+        {identityLoading ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Cargando datos guardados…
+          </p>
+        ) : !identityLoaded ? (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setIdentityLoadAttempt((attempt) => attempt + 1)}
+          >
+            Volver a cargar datos
+          </Button>
+        ) : null}
 
         <FormStepIndicator steps={formSteps} currentStep={step} />
 
@@ -582,7 +640,13 @@ export function ApplicationMemberDetailsForm({
                         id={field.name}
                         countries={countriesQuery.data ?? []}
                         value={field.state.value}
-                        onValueChange={field.handleChange}
+                        onValueChange={(value) => {
+                          if (value !== field.state.value) {
+                            field.handleChange(value)
+                            form.setFieldValue('birthStateName', '')
+                            form.setFieldValue('birthMunicipalityName', '')
+                          }
+                        }}
                         invalid={!field.state.meta.isValid}
                         loading={countriesQuery.isPending}
                       />
@@ -592,16 +656,47 @@ export function ApplicationMemberDetailsForm({
                     </Field>
                   )}
                 </form.Field>
-                <TextField
+                <form.Field
                   name="birthStateName"
-                  label="Estado de nacimiento"
-                  required
-                />
-                <TextField
-                  name="birthMunicipalityName"
-                  label="Municipio de nacimiento"
-                  required
-                />
+                  validators={{
+                    onSubmit: ({ value }) =>
+                      value.trim()
+                        ? undefined
+                        : 'Falta el estado, provincia o región de nacimiento.',
+                  }}
+                >
+                  {(stateField) => (
+                    <form.Field
+                      name="birthMunicipalityName"
+                      validators={{
+                        onSubmit: ({ value }) =>
+                          value.trim()
+                            ? undefined
+                            : 'Falta el municipio, ciudad o localidad de nacimiento.',
+                      }}
+                    >
+                      {(municipalityField) => (
+                        <form.Subscribe
+                          selector={(state) => state.values.birthCountryId}
+                        >
+                          {(countryId) => (
+                            <CivilPlaceFields
+                              stateField={stateField}
+                              municipalityField={municipalityField}
+                              foreign={Boolean(
+                                countriesQuery.data?.some(
+                                  (country) =>
+                                    String(country.id) === countryId &&
+                                    country.alpha3 !== 'MEX',
+                                ),
+                              )}
+                            />
+                          )}
+                        </form.Subscribe>
+                      )}
+                    </form.Field>
+                  )}
+                </form.Field>
                 <form.Field
                   name="birthDate"
                   validators={{
@@ -644,8 +739,8 @@ export function ApplicationMemberDetailsForm({
           <FieldSet>
             <FieldLegend>Credencial para votar</FieldLegend>
             <FieldDescription>
-              Los identificadores de la credencial no se muestran nuevamente.
-              Un valor nuevo reemplaza el registrado.
+              Los identificadores de la credencial no se muestran nuevamente. Un
+              valor nuevo reemplaza el registrado.
             </FieldDescription>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -689,49 +784,36 @@ export function ApplicationMemberDetailsForm({
             <FieldLegend>Residencia</FieldLegend>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField
-                  name="addressStateName"
-                  label="Estado de residencia"
-                  required
-                />
                 <form.Field
-                  name="addressMunicipalityId"
+                  name="addressStateName"
                   validators={{
                     onSubmit: ({ value }) =>
-                      value
+                      value.trim()
                         ? undefined
-                        : 'Falta el municipio de residencia.',
+                        : 'Falta el estado de residencia.',
                   }}
                 >
-                  {(field) => (
-                    <Field data-invalid={!field.state.meta.isValid}>
-                      <FieldLabel htmlFor={field.name}>
-                        Municipio de residencia
-                      </FieldLabel>
-                      <Select
-                        items={municipalityItems}
-                        value={field.state.value}
-                        onValueChange={(value) =>
-                          field.handleChange(value ?? '')
-                        }
-                      >
-                        <SelectTrigger id={field.name} className="w-full">
-                          <SelectValue placeholder="Sin municipio seleccionado" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectGroup>
-                            {municipalityItems.map((item) => (
-                              <SelectItem key={item.value} value={item.value}>
-                                {item.label}
-                              </SelectItem>
-                            ))}
-                          </SelectGroup>
-                        </SelectContent>
-                      </Select>
-                      <FieldError>
-                        {field.state.meta.errors.map(String)}
-                      </FieldError>
-                    </Field>
+                  {(stateField) => (
+                    <form.Field
+                      name="addressMunicipalityName"
+                      validators={{
+                        onSubmit: ({ value }) =>
+                          value.trim()
+                            ? undefined
+                            : 'Falta el municipio de residencia.',
+                      }}
+                    >
+                      {(municipalityField) => (
+                        <CivilPlaceFields
+                          stateField={stateField}
+                          municipalityField={municipalityField}
+                          residence
+                          onStateChange={() =>
+                            form.setFieldValue('addressMunicipalityId', '')
+                          }
+                        />
+                      )}
+                    </form.Field>
                   )}
                 </form.Field>
                 <TextField name="addressStreet" label="Calle" required />
@@ -826,8 +908,8 @@ export function ApplicationMemberDetailsForm({
                         </PopoverContent>
                       </Popover>
                       <FieldDescription>
-                        Admite fechas hasta el día actual, sin superar la fecha de la
-                        elección.
+                        Admite fechas hasta el día actual, sin superar la fecha
+                        de la elección.
                       </FieldDescription>
                       <FieldError>
                         {field.state.meta.errors.map(String)}
@@ -868,26 +950,6 @@ export function ApplicationMemberDetailsForm({
             <FieldLegend>Candidatura</FieldLegend>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <Field data-disabled>
-                  <FieldLabel htmlFor={`postulation-${member.id}`}>
-                    Postulación
-                  </FieldLabel>
-                  <Input
-                    id={`postulation-${member.id}`}
-                    value={uppercase(officeLabel(registration.office_type))}
-                    disabled
-                  />
-                </Field>
-                <Field data-disabled>
-                  <FieldLabel htmlFor={`role-${member.id}`}>
-                    Carácter
-                  </FieldLabel>
-                  <Input
-                    id={`role-${member.id}`}
-                    value={uppercase(roleLabel(member.role))}
-                    disabled
-                  />
-                </Field>
                 <form.Field name="measureId">
                   {(field) => (
                     <Field>
@@ -1007,8 +1069,8 @@ export function ApplicationMemberDetailsForm({
                     <FieldContent>
                       <FieldTitle>Elección consecutiva</FieldTitle>
                       <FieldDescription>
-                        Indica que la persona se postula para un periodo consecutivo
-                        en el mismo cargo.
+                        Indica que la persona se postula para un periodo
+                        consecutivo en el mismo cargo.
                       </FieldDescription>
                     </FieldContent>
                   </Field>
@@ -1051,7 +1113,7 @@ export function ApplicationMemberDetailsForm({
               </Button>
             ) : null}
           </div>
-          <Button type="submit" disabled={isPending}>
+          <Button type="submit" disabled={isPending || !identityLoaded}>
             {isPending ? (
               <LoaderCircleIcon
                 data-icon="inline-start"
@@ -1079,7 +1141,7 @@ export function isMemberInformationComplete(member: Member): boolean {
     details?.address_street,
     details?.address_exterior_number,
     details?.address_neighborhood,
-    details?.address_municipality_id,
+    details?.address_municipality_name || details?.address_municipality_id,
     details?.address_state_name,
     details?.residence_started_on,
   ]

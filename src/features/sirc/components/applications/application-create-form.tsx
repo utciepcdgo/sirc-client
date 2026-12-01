@@ -13,6 +13,9 @@ import { toast } from 'sonner'
 
 import { Button } from '#/components/ui/button'
 import { Badge } from '#/components/ui/badge'
+import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
+import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
+import { registrationActor as resolveRegistrationActor } from '#/features/sirc/lib/registration-actor'
 import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import {
   Card,
@@ -31,7 +34,6 @@ import {
 } from '#/components/ui/empty'
 import {
   Field,
-  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
@@ -151,9 +153,6 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
       <Card className="w-full">
         <CardHeader className="border-b">
           <CardTitle className="text-base">Datos de la solicitud</CardTitle>
-          <CardDescription>
-            Define el proceso electoral y el sujeto de registro de la solicitud.
-          </CardDescription>
         </CardHeader>
         <CardContent>
           <form
@@ -227,18 +226,14 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
                   const process = context.processes.find(
                     (item) => String(item.id) === processId,
                   )
-                  const actorItems = process
-                    ? registrationActors(process)
-                    : []
+                  const actorItems = process ? registrationActors(process) : []
 
                   return (
                     <form.Field
                       name="actorId"
                       validators={{
                         onSubmit: ({ value }) =>
-                          value
-                            ? undefined
-                            : 'Falta el sujeto de registro.',
+                          value ? undefined : 'Falta el sujeto de registro.',
                       }}
                     >
                       {(field) => (
@@ -263,6 +258,18 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
                                   : `${field.name}-error`
                               }
                             >
+                              {process &&
+                              actorItems.some(
+                                (actor) => actor.value === field.state.value,
+                              ) ? (
+                                <ActorEmblems
+                                  size="sm"
+                                  actor={selectionActor(
+                                    field.state.value,
+                                    process,
+                                  )}
+                                />
+                              ) : null}
                               <SelectValue placeholder="Sin sujeto de registro seleccionado" />
                             </SelectTrigger>
                             <SelectContent>
@@ -272,16 +279,23 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
                                     key={actor.value}
                                     value={actor.value}
                                   >
-                                    {actor.label}
+                                    <span className="flex items-center gap-3">
+                                      {process ? (
+                                        <ActorEmblems
+                                          size="sm"
+                                          actor={selectionActor(
+                                            actor.value,
+                                            process,
+                                          )}
+                                        />
+                                      ) : null}
+                                      <span>{actor.label}</span>
+                                    </span>
                                   </SelectItem>
                                 ))}
                               </SelectGroup>
                             </SelectContent>
                           </Select>
-                          <FieldDescription>
-                            Muestra los partidos, convenios y candidaturas independientes
-                            asignados a la cuenta.
-                          </FieldDescription>
                           <FieldError id={`${field.name}-error`}>
                             {field.state.meta.errors.map(String).join(', ')}
                           </FieldError>
@@ -291,7 +305,6 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
                   )
                 }}
               </form.Subscribe>
-
             </FieldGroup>
           </form>
         </CardContent>
@@ -339,6 +352,22 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
         )}
       </form.Subscribe>
     </div>
+  )
+}
+
+function selectionActor(
+  value: string,
+  process: SircContext['processes'][number],
+) {
+  const actor = parseRegistrationActor(value)
+  return resolveRegistrationActor(
+    {
+      political_party_id: actor.type === 'political_party' ? actor.id : null,
+      alliance_id: actor.type === 'alliance' ? actor.id : null,
+      independent_applicant_id:
+        actor.type === 'independent_applicant' ? actor.id : null,
+    },
+    process,
   )
 }
 
@@ -590,10 +619,7 @@ function DemarcationCard({ demarcation }: { demarcation: Demarcation }) {
         <div className="flex min-w-0 items-start justify-between gap-3">
           <CardDescription>{demarcation.kicker}</CardDescription>
           {availability ? (
-            <Badge
-              variant={availability.tone}
-              className="shrink-0"
-            >
+            <Badge variant={availability.tone} className="shrink-0">
               {AvailabilityIcon ? (
                 <AvailabilityIcon aria-hidden="true" data-icon="inline-start" />
               ) : null}
@@ -651,20 +677,19 @@ function PartyRole({
 
   return (
     <div className="min-w-0 text-center">
-      <div className="mx-auto flex size-12 items-center justify-center">
+      <Avatar className="mx-auto size-12 rounded-none after:hidden">
         {assignment?.logoUrl ? (
-          <img
+          <AvatarImage
             src={assignment.logoUrl}
             alt=""
-            className="max-h-full max-w-full object-contain"
+            className="rounded-none object-contain"
             loading="lazy"
           />
-        ) : (
-          <span className="text-sm font-semibold text-muted-foreground">
-            {initials(label)}
-          </span>
-        )}
-      </div>
+        ) : null}
+        <AvatarFallback className="rounded-none bg-transparent">
+          {initials(label)}
+        </AvatarFallback>
+      </Avatar>
       <p className="mt-2 truncate text-xs font-medium" title={label}>
         {label}
       </p>

@@ -1,3 +1,6 @@
 allowBuilds:
-  '@sentry/cli': set this to true or false
-  unrs-resolver: set this to true or false
+  esbuild: true
+  lightningcss: true
+  unrs-resolver: true
+  # The runtime SDK does not need the optional CLI.
+  '@sentry/cli': false

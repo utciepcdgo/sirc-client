@@ -8,22 +8,20 @@ Construido con TanStack Start (Router · Query · Form · Table) y componentes
 shadcn en estilo `base-nova` (Base UI). La autoridad de diseño es
 [`DESIGN.md`](DESIGN.md); el producto y sus principios, [`PRODUCT.md`](PRODUCT.md).
 
-# Getting Started
+## Desarrollo local
 
-To run this application:
-
-```bash
-npm install
-npm run dev
-```
-
-# Building For Production
-
-To build this application for production:
+Usa pnpm (la versión está fijada en `package.json`). Para una instalación
+reproducible, el archivo de referencia es `pnpm-lock.yaml`.
 
 ```bash
-npm run build
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+pnpm dev
 ```
+
+Copia la plantilla sólo si aún no tienes un `.env.local`. El origen local en
+`VITE_APP_URL` debe incluir el puerto; usa el mismo host para el portal y la
+API al probar la sesión.
 
 ## Sistema de diseño (shell y color)
 
@@ -97,16 +95,51 @@ npm run format
 npm run check
 ```
 
-## Deploy with Nitro
+## Despliegue del cliente con Nitro
 
-This project uses Nitro as a generic server adapter, so it can run on any Node-compatible host.
+Compila una copia limpia del release con Node 22.13 o posterior y la versión
+de pnpm fijada en el repositorio. Configura estas variables **antes de compilar**
+(los valores siguientes son ejemplos):
 
-```bash
-npm run build
-node dist/server/index.mjs
+```ini
+VITE_APP_URL=https://sirc.example.org
+VITE_API_URL=https://api.example.org
+VITE_APP_TITLE=SIRC
+VITE_XSRF_COOKIE_NAME=SIRC-XSRF-TOKEN
 ```
 
-The build output is a self-contained Node server. To deploy, push the `dist/` directory to your host (Render, Fly.io, your own VPS, etc.) and run the server command above.
+`VITE_APP_URL` es el origen público HTTPS, sin puerto interno.
+`VITE_API_URL` apunta a `sii_api` sin el sufijo `/api`.
+`VITE_XSRF_COOKIE_NAME` debe coincidir con `SIRC_XSRF_COOKIE` de la API.
+No incluyas secretos en variables `VITE_*` ni en el paquete de despliegue.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm typecheck
+pnpm lint
+pnpm test
+pnpm build
+```
+
+La salida está en `.output/`, incluidas las carpetas `public/` y `server/`.
+Si compilas en CI, copia `.output/`, `package.json`, `pnpm-lock.yaml` y
+`pnpm-workspace.yaml` a un directorio nuevo del servidor. Instala ahí las
+dependencias de producción: el arranque de Sentry las necesita, incluso si no
+configuras el DSN.
+
+```bash
+pnpm install --prod --frozen-lockfile
+NITRO_HOST=127.0.0.1 NITRO_PORT=3101 pnpm start
+```
+
+Define el host y puerto internos en el gestor del servicio, no en
+`VITE_APP_URL`. Si usas Sentry también en el servidor, entrega
+`VITE_SENTRY_DSN` como variable de entorno al iniciar el servicio.
+El proxy inverso termina HTTPS y reenvía al puerto interno.
+Verifica primero el arranque con `curl -fsS http://127.0.0.1:3101/login`.
+Después, en el dominio HTTPS real y con la API del mismo ambiente, verifica
+inicio de sesión, CSRF y la carga y consulta privada de documentos. En beta,
+usa cuentas de prueba y una API y almacenamiento aislados.
 
 For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
 

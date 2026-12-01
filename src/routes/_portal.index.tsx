@@ -8,7 +8,6 @@ import {
   UsersRoundIcon,
 } from 'lucide-react'
 
-import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import {
   Card,
@@ -44,7 +43,6 @@ function DashboardPage() {
     <div className="content-stack">
       <header className="page-heading">
         <div>
-          <p className="section-label">Inicio</p>
           <h1 className="display-title">Mesa de registro</h1>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -72,10 +70,7 @@ function DashboardPage() {
         <Card>
           <CardHeader className="border-b">
             <div>
-              <Badge variant="outline" className="mb-3">
-                {process.code}
-              </Badge>
-              <CardTitle className="text-xl">{process.name}</CardTitle>
+              <CardTitle>Calendario de registro</CardTitle>
               <CardDescription>
                 Jornada electoral: {formatDate(process.election_date)}
               </CardDescription>

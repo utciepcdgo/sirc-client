@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { normalizeDateOnly } from '#/features/sirc/lib/date-only'
 
 import {
   candidacyMemberRoleSchema,
@@ -80,7 +81,7 @@ export const applicationDocumentSchema = z
     original_name: z.string().optional(),
     name: z.string().optional(),
     mime_type: z.string().optional(),
-    size_bytes: z.number().optional(),
+    size_bytes: z.number().int().nonnegative().nullish(),
     status: z.string(),
     scan_status: z.string(),
     verification_status: z.string(),
@@ -102,9 +103,14 @@ const candidacyMemberDetailsSchema = z
     address_neighborhood: z.string().nullable().optional(),
     address_postal_code: z.string().nullable().optional(),
     address_municipality_id: z.number().nullable().optional(),
+    address_municipality_name: z.string().nullable().optional(),
     address_state_name: z.string().nullable().optional(),
     address_country_code: z.string().nullable().optional(),
-    residence_started_on: z.string().nullable().optional(),
+    residence_started_on: z
+      .string()
+      .transform(normalizeDateOnly)
+      .nullable()
+      .optional(),
     declared_residence_years: z.string().nullable().optional(),
     ballot_nickname: z.string().nullable().optional(),
     ballot_photo_document_id: z.number().nullable().optional(),
@@ -146,7 +152,7 @@ const candidacyPersonSchema = z
     given_names: z.string(),
     paternal_surname: z.string(),
     maternal_surname: z.string().nullable(),
-    birth_date: z.string(),
+    birth_date: z.string().transform(normalizeDateOnly),
     birth_country_id: z.number().nullable(),
     birth_country: z
       .object({ id: z.number(), alpha3: z.string(), name: z.string() })
@@ -210,6 +216,8 @@ const candidacyRegistrationSchema = z
     claimed_affirmative_action_category_id: z.number().nullable().optional(),
     status: z.string(),
     registration_type: z.string(),
+    substitution_target_role: z.enum(['primary', 'substitute']).nullish(),
+    is_data_correction: z.boolean().default(false),
     supersedes_registration_id: z.number().nullable().default(null),
     supersedes: z
       .object({
@@ -266,11 +274,49 @@ const complianceStatusSchema = z.enum([
   'not_required',
 ])
 
+const youngPersonAttentionSchema = z.enum([
+  'informational',
+  'attention',
+  'priority',
+])
+const youngPersonStatusSchema = z.enum([
+  'not_applicable',
+  'pending_data',
+  'preliminary_match',
+  'observation',
+  'pending_documentary_review',
+])
+const youngPersonCountSchema = z.object({
+  required: z.number().int().nonnegative(),
+  identified: z.number().int().nonnegative(),
+  with_verified_birth_certificates: z.number().int().nonnegative(),
+  pending: z.number().int().nonnegative(),
+  status: youngPersonStatusSchema,
+  attention: youngPersonAttentionSchema.nullish(),
+})
+
+export const youngPersonReviewSchema = z.object({
+  reference: z.string(),
+  scope: z.enum(['political_party', 'alliance']),
+  lock_version: z.number().int().positive(),
+  formulas: z.array(
+    z.object({
+      registration_id: z.number().int().positive(),
+      status: youngPersonStatusSchema,
+      attention: youngPersonAttentionSchema.optional(),
+      message: z.string(),
+    }),
+  ),
+  presented: youngPersonCountSchema,
+  current_draft: youngPersonCountSchema.nullable(),
+})
+
 export const applicationComplianceResponseSchema = z.object({
   success: z.literal(true),
   data: z.object({
     application_id: z.number().int().positive(),
     summary: z.object({
+      young_person_review: youngPersonReviewSchema.optional(),
       capture: z.object({
         expected_people: z.number().int().nonnegative(),
         captured_people: z.number().int().nonnegative(),

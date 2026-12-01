@@ -557,6 +557,72 @@ body,
 /* Route/section and auth transitions are handled with framer-motion (`motion`),
    matching sii-client. See portal-shell.tsx and auth-stage.tsx. */
 
+@supports (grid-template-rows: subgrid) {
+  @variant @2xl/documents {
+    [data-sirc-submission-documents] > [data-slot='field']:not(:only-child) {
+      display: grid;
+      grid-row: span 3;
+      grid-template-rows: subgrid;
+      align-self: stretch;
+    }
+
+    [data-sirc-submission-documents]
+      [data-sirc-document-picker-slot]:has(file-pond),
+    [data-sirc-submission-documents]
+      [data-sirc-document-picker-slot]
+      > div:has(> file-pond) {
+      display: flex;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    [data-sirc-submission-documents] file-pond[data-sirc-document-picker] {
+      flex: 1;
+    }
+  }
+}
+
+file-pond[data-sirc-document-picker] {
+  --default-color: var(--foreground);
+  --default-background-color: var(--muted);
+  --default-accent-color: var(--primary);
+  --default-accent-color-text: var(--primary-foreground);
+  --sirc-document-border: color-mix(
+    in oklab,
+    var(--foreground) 60%,
+    var(--muted)
+  );
+  --default-border: 2px dashed var(--sirc-document-border);
+  --default-border-radius: var(--radius);
+  --outline: 2px solid var(--foreground);
+  margin-block: 0;
+  border-radius: var(--radius);
+  background-color: var(--muted);
+}
+
+file-pond[data-sirc-document-picker]:focus-within {
+  --default-border: 2px solid var(--foreground);
+}
+
+file-pond[data-sirc-document-picker]::part(source-description-element) {
+  @apply text-sm leading-normal font-normal;
+}
+
+[data-sirc-file-select]:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 3px;
+}
+
+@media (forced-colors: active) {
+  file-pond[data-sirc-document-picker] {
+    --sirc-document-border: CanvasText;
+  }
+
+  [data-sirc-file-select]:focus-visible {
+    outline-color: Highlight;
+  }
+}
+
 @media (max-width: 760px) {
   .page-heading {
     align-items: stretch;

@@ -16,6 +16,7 @@ export default [
   },
   {
     ignores: [
+      '.codex-build/**',
       '.output/**',
       '.tanstack/**',
       'eslint.config.js',

@@ -158,51 +158,79 @@ describe('application editor API contract', () => {
     })
   })
 
-  it('reads the human-readable compliance summary for a draft', async () => {
-    apiRequestMock.mockResolvedValue({
-      success: true,
-      data: {
-        application_id: 41,
-        summary: {
-          capture: {
-            expected_people: 2,
-            captured_people: 1,
-            by_sex: { female: 1, male: 0, non_binary: 0, pending: 1 },
-          },
-          parity: [
-            {
-              political_party_id: 3,
-              political_party_name: 'Partido de prueba',
-              election_type: 'legislative',
-              total_primary_candidates: 1,
-              female_primary_candidates: 1,
-              minimum_female_candidates: 1,
-              status: 'in_progress',
-              message: 'La comparación todavía es preliminar.',
+  it.each([false, true])(
+    'reads compliance with the persona joven pilot enabled: %s',
+    async (enabled) => {
+      const presented = {
+        required: 1,
+        identified: 0,
+        with_verified_birth_certificates: 0,
+        pending: 0,
+        status: 'observation',
+        attention: 'priority',
+      }
+      const youngPersonReview = {
+        reference: 'Art. 54, numerales 1 y 2',
+        scope: 'political_party',
+        lock_version: 2,
+        formulas: [],
+        presented,
+        current_draft: {
+          ...presented,
+          identified: 1,
+          status: 'pending_documentary_review',
+          attention: null,
+        },
+      }
+      apiRequestMock.mockResolvedValue({
+        success: true,
+        data: {
+          application_id: 41,
+          summary: {
+            ...(enabled ? { young_person_review: youngPersonReview } : {}),
+            capture: {
+              expected_people: 2,
+              captured_people: 1,
+              by_sex: { female: 1, male: 0, non_binary: 0, pending: 1 },
             },
-          ],
-          affirmative_actions: [],
-          indigenous_requirement: {
-            registered_designated_districts: 0,
-            declared_formulas: 0,
-            complete_formulas: 0,
-            missing_formulas: 0,
-            status: 'not_applicable',
-            message: 'Esta solicitud no contiene distritos designados.',
+            parity: [
+              {
+                political_party_id: 3,
+                political_party_name: 'Partido de prueba',
+                election_type: 'legislative',
+                total_primary_candidates: 1,
+                female_primary_candidates: 1,
+                minimum_female_candidates: 1,
+                status: 'in_progress',
+                message: 'La comparación todavía es preliminar.',
+              },
+            ],
+            affirmative_actions: [],
+            indigenous_requirement: {
+              registered_designated_districts: 0,
+              declared_formulas: 0,
+              complete_formulas: 0,
+              missing_formulas: 0,
+              status: 'not_applicable',
+              message: 'Esta solicitud no contiene distritos designados.',
+            },
           },
         },
-      },
-    })
+      })
 
-    const summary = await getApplicationCompliance(41)
+      const summary = await getApplicationCompliance(41)
 
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/sirc/applications/41/compliance',
-      { signal: undefined },
-    )
-    expect(summary.capture.by_sex.female).toBe(1)
-    expect(summary.parity[0]?.status).toBe('in_progress')
-  })
+      expect(apiRequestMock).toHaveBeenCalledWith(
+        '/api/sirc/applications/41/compliance',
+        { signal: undefined },
+      )
+      expect(summary.capture.by_sex.female).toBe(1)
+      expect(summary.parity[0]?.status).toBe('in_progress')
+      expect(summary.young_person_review).toEqual(
+        enabled ? youngPersonReview : undefined,
+      )
+    },
+  )
 
   it('reads contextual document requirements for the application', async () => {
     apiRequestMock.mockResolvedValueOnce({
@@ -309,6 +337,24 @@ describe('application editor API contract', () => {
       '/api/sirc/applications/41/draft',
       { method: 'PATCH', body: payload },
     )
+  })
+
+  it('patches the draft with only the registration to remove and its lock version', async () => {
+    apiRequestMock.mockResolvedValue({
+      success: true,
+      data: { application: { ...applicationDraftFixture, lock_version: 3 } },
+    })
+
+    const result = await updateApplicationDraft({
+      applicationId: 41,
+      payload: { lock_version: 2, remove_registration_ids: [81] },
+    })
+
+    expect(result.lock_version).toBe(3)
+    expect(apiRequestMock).toHaveBeenCalledWith('/api/sirc/applications/41/draft', {
+      method: 'PATCH',
+      body: { lock_version: 2, remove_registration_ids: [81] },
+    })
   })
 
   it('normalizes an omitted alliance relation to null in the draft', async () => {

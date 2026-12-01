@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
+import { prevalidationIssueMessage } from '#/features/sirc/lib/application-prevalidation'
 import {
   allianceAssignmentsForParty,
   allianceAssignmentsForSlot,
   assignedCandidacySlots,
+  candidacyContextLabel,
   registrationOccupiesSlot,
   registrationActorLabel,
   registrationRoleAccess,
@@ -12,6 +14,17 @@ import {
 } from '#/features/sirc/lib/candidacy-slots'
 import { applicationDraftSchema } from '#/features/sirc/schemas/application.schemas'
 import { sircProcessSchema } from '#/features/sirc/schemas/context.schemas'
+
+describe('contexto de la postulación', () => {
+  it('no repite el cargo de diputación cuando el distrito ya lo identifica', () => {
+    expect(candidacyContextLabel('local_deputy', 'majority_relative', true, null)).toBeUndefined()
+  })
+
+  it('mantiene la posición de lista y los cargos municipales', () => {
+    expect(candidacyContextLabel('local_deputy', 'proportional_representation', false, 2)).toBe('Representación proporcional, posición 2')
+    expect(candidacyContextLabel('municipal_syndic', 'majority_relative', false, null)).toBe('Sindicatura')
+  })
+})
 
 const process = sircProcessSchema.parse({
   id: 7,
@@ -170,7 +183,75 @@ const application = applicationDraftSchema.parse({
   ],
 })
 
+describe('mensajes de revisión previa', () => {
+  const issue = {
+    code: 'REQUIRED_DOCUMENT_MISSING',
+    message: 'Falta el acta de nacimiento.',
+  }
+
+  it('distingue distritos y caracteres mediante el ID de cada registro', () => {
+    const registrations = [
+      { ...application.registrations[0], id: 92, electoral_district_id: 5 },
+      application.registrations[0],
+    ]
+
+    expect(
+      prevalidationIssueMessage(
+        { ...issue, path: 'registrations.80.members.primary.documents.birth' },
+        registrations,
+        process,
+      ),
+    ).toBe('Distrito IV · Durango · Propietario: Falta el acta de nacimiento.')
+    expect(
+      prevalidationIssueMessage(
+        { ...issue, path: 'registrations.92.members.substitute.documents.birth' },
+        registrations,
+        process,
+      ),
+    ).toBe('Distrito V · Durango · Suplente: Falta el acta de nacimiento.')
+  })
+
+  it('identifica la posición de representación proporcional, sin asignar distrito', () => {
+    const registration = {
+      ...application.registrations[0],
+      election_principle: 'proportional_representation',
+      electoral_district_id: null,
+      list_position: 2,
+    }
+
+    expect(
+      prevalidationIssueMessage(
+        { ...issue, path: 'registrations.80.members.primary.documents.birth' },
+        [registration],
+        process,
+      ),
+    ).toBe(
+      'Representación proporcional, posición 2 · Propietario: Falta el acta de nacimiento.',
+    )
+  })
+
+  it('conserva sin distrito los avisos generales de la solicitud', () => {
+    expect(
+      prevalidationIssueMessage(
+        { ...issue, path: 'documents.signed_registration_request' },
+        application.registrations,
+        process,
+      ),
+    ).toBe(issue.message)
+  })
+})
+
 describe('candidacy slots', () => {
+  it('limita la captura de una sustitución al carácter seleccionado', () => {
+    const registration = {
+      ...application.registrations[0],
+      registration_type: 'substitution',
+      substitution_target_role: 'substitute' as const,
+    }
+
+    expect(registrationRoleAccess(application, registration, process).map(({ role }) => role)).toEqual(['substitute'])
+  })
+
   it('identifies the electoral district with its number and name', () => {
     const districtProcess = sircProcessSchema.parse({
       ...process,

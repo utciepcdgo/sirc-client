@@ -13,7 +13,7 @@ import { env } from '#/env'
 
 import TanStackQueryDevtools from '../integrations/tanstack-query/devtools'
 
-import appCss from '../styles.css?url'
+import '../styles.css'
 
 import type { QueryClient } from '@tanstack/react-query'
 
@@ -38,12 +38,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
         name: 'description',
         content:
           'Portal para la captura, presentación y seguimiento de candidaturas.',
-      },
-    ],
-    links: [
-      {
-        rel: 'stylesheet',
-        href: appCss,
       },
     ],
   }),

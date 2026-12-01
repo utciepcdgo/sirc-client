@@ -2,7 +2,6 @@ import {
   ChevronRightIcon,
   FileStackIcon,
   FileTextIcon,
-  UserRoundIcon,
   UsersRoundIcon,
 } from 'lucide-react'
 import {
@@ -13,13 +12,9 @@ import {
 } from '@tanstack/react-table'
 import { Link, useNavigate } from '@tanstack/react-router'
 
-import {
-  Avatar,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from '#/components/ui/avatar'
+import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
+import { commonRegistrationActor, registrationActor } from '#/features/sirc/lib/registration-actor'
+import type { RegistrationActor } from '#/features/sirc/lib/registration-actor'
 import { Button } from '#/components/ui/button'
 import {
   Empty,
@@ -42,19 +37,6 @@ import { cn } from '#/lib/utils'
 import type { RegistrationApplication } from '#/features/sirc/types/application.types'
 import type { SircContext } from '#/features/sirc/types/context.types'
 
-type Process = SircContext['processes'][number]
-type PartyEmblem = {
-  id: number
-  name: string
-  acronym?: string | null
-  logoUrl?: string | null
-}
-type RegistrationActor = {
-  name: string
-  type: string
-  parties: PartyEmblem[]
-}
-
 const columnHelper = createColumnHelper<RegistrationApplication>()
 
 export function ApplicationTable({
@@ -69,6 +51,7 @@ export function ApplicationTable({
   mayCreate: boolean
 }) {
   const navigate = useNavigate()
+  const commonActor = commonRegistrationActor(applications, context.processes)
   const columns = [
     columnHelper.accessor('folio', {
       header: 'Solicitud',
@@ -76,20 +59,15 @@ export function ApplicationTable({
         const label = getValue() ?? `Borrador #${row.original.id}`
 
         return (
-          <div className="flex flex-col gap-0.5">
-            <Link
-              to="/solicitudes/$applicationId"
-              params={{ applicationId: String(row.original.id) }}
-              preload="intent"
-              aria-label={`Abrir solicitud ${label}`}
-              className="font-semibold tabular-nums underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              {label}
-            </Link>
-            <span className="text-xs text-muted-foreground">
-              Solicitud #{row.original.id}
-            </span>
-          </div>
+          <Link
+            to="/solicitudes/$applicationId"
+            params={{ applicationId: String(row.original.id) }}
+            preload="intent"
+            aria-label={`Abrir solicitud ${label}`}
+            className="font-semibold tabular-nums underline-offset-4 hover:underline focus-visible:rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {label}
+          </Link>
         )
       },
     }),
@@ -161,6 +139,7 @@ export function ApplicationTable({
     data: applications,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    state: { columnVisibility: { registration_actor: !commonActor } },
   })
 
   if (applications.length === 0) {
@@ -194,51 +173,58 @@ export function ApplicationTable({
   }
 
   return (
-    <Table className="min-w-[64rem]">
-      <TableHeader className="bg-muted/60">
-        {table.getHeaderGroups().map((headerGroup) => (
-          <TableRow key={headerGroup.id}>
-            {headerGroup.headers.map((header) => (
-              <TableHead
-                key={header.id}
-                className={columnClassName(header.column.id)}
-              >
-                {header.isPlaceholder
-                  ? null
-                  : flexRender(
-                      header.column.columnDef.header,
-                      header.getContext(),
-                    )}
-              </TableHead>
-            ))}
-          </TableRow>
-        ))}
-      </TableHeader>
-      <TableBody>
-        {table.getRowModel().rows.map((row) => (
-          <TableRow
-            key={row.id}
-            className="group relative cursor-pointer focus-within:bg-muted/50 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
-            onClick={(event) => {
-              if (isInteractiveElement(event.target)) return
-              void navigate({
-                to: '/solicitudes/$applicationId',
-                params: { applicationId: String(row.original.id) },
-              })
-            }}
-          >
-            {row.getVisibleCells().map((cell) => (
-              <TableCell
-                key={cell.id}
-                className={cn('py-3', columnClassName(cell.column.id))}
-              >
-                {flexRender(cell.column.columnDef.cell, cell.getContext())}
-              </TableCell>
-            ))}
-          </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+    <>
+      {commonActor ? (
+        <div className="px-4 py-3">
+          <ActorIdentity actor={commonActor} />
+        </div>
+      ) : null}
+      <Table className={commonActor ? 'min-w-[44rem]' : 'min-w-[64rem]'}>
+        <TableHeader className="bg-muted/60">
+          {table.getHeaderGroups().map((headerGroup) => (
+            <TableRow key={headerGroup.id}>
+              {headerGroup.headers.map((header) => (
+                <TableHead
+                  key={header.id}
+                  className={columnClassName(header.column.id)}
+                >
+                  {header.isPlaceholder
+                    ? null
+                    : flexRender(
+                        header.column.columnDef.header,
+                        header.getContext(),
+                      )}
+                </TableHead>
+              ))}
+            </TableRow>
+          ))}
+        </TableHeader>
+        <TableBody>
+          {table.getRowModel().rows.map((row) => (
+            <TableRow
+              key={row.id}
+              className="group relative cursor-pointer focus-within:bg-muted/50 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
+              onClick={(event) => {
+                if (isInteractiveElement(event.target)) return
+                void navigate({
+                  to: '/solicitudes/$applicationId',
+                  params: { applicationId: String(row.original.id) },
+                })
+              }}
+            >
+              {row.getVisibleCells().map((cell) => (
+                <TableCell
+                  key={cell.id}
+                  className={cn('py-3', columnClassName(cell.column.id))}
+                >
+                  {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                </TableCell>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </>
   )
 }
 
@@ -253,49 +239,6 @@ function ActorIdentity({ actor }: { actor: RegistrationActor }) {
         <p className="text-xs text-muted-foreground">{actor.type}</p>
       </div>
     </div>
-  )
-}
-
-function ActorEmblems({ actor }: { actor: RegistrationActor }) {
-  if (actor.parties.length === 0) {
-    return (
-      <Avatar size="lg" role="img" aria-label={actor.type}>
-        <AvatarFallback>
-          <UserRoundIcon aria-hidden="true" className="size-4" />
-        </AvatarFallback>
-      </Avatar>
-    )
-  }
-
-  const visibleParties = actor.parties.slice(0, 3)
-  const remaining = actor.parties.length - visibleParties.length
-
-  return (
-    <AvatarGroup
-      role="group"
-      aria-label={`Partidos integrantes de ${actor.name}`}
-    >
-      {visibleParties.map((party) => (
-        <Avatar key={party.id} size="lg" title={party.name}>
-          {party.logoUrl ? (
-            <AvatarImage
-              src={party.logoUrl}
-              alt=""
-              loading="lazy"
-              className="object-contain p-1"
-            />
-          ) : null}
-          <AvatarFallback>
-            {initials(party.acronym ?? party.name)}
-          </AvatarFallback>
-        </Avatar>
-      ))}
-      {remaining > 0 ? (
-        <AvatarGroupCount title={`${remaining} partidos adicionales`}>
-          +{remaining}
-        </AvatarGroupCount>
-      ) : null}
-    </AvatarGroup>
   )
 }
 
@@ -321,84 +264,6 @@ function ApplicationMetric({
   )
 }
 
-function registrationActor(
-  application: RegistrationApplication,
-  process?: Process,
-): RegistrationActor {
-  if (application.political_party_id !== null) {
-    const party = process?.political_parties.find(
-      (item) => item.id === application.political_party_id,
-    )
-
-    return {
-      name:
-        party?.name ?? `Partido político #${application.political_party_id}`,
-      type: 'Partido político',
-      parties: party
-        ? [
-            {
-              id: party.id,
-              name: party.name,
-              acronym: party.acronym,
-              logoUrl: party.logo_url,
-            },
-          ]
-        : [],
-    }
-  }
-
-  if (application.alliance_id !== null) {
-    const assignments =
-      process?.nomination_assignments.filter(
-        (item) => item.alliance_id === application.alliance_id,
-      ) ?? []
-    const allianceName =
-      application.alliance?.name ?? assignments.at(0)?.alliance_name
-
-    return {
-      name: allianceName ?? `Convenio #${application.alliance_id}`,
-      type: allianceTypeLabel(application.alliance?.type),
-      parties: uniqueParties(assignments),
-    }
-  }
-
-  const independentApplicant = process?.independent_applicants.find(
-    (item) => item.id === application.independent_applicant_id,
-  )
-
-  return {
-    name:
-      independentApplicant?.applicant_name ??
-      `Candidatura independiente #${application.independent_applicant_id}`,
-    type: 'Candidatura independiente',
-    parties: [],
-  }
-}
-
-function uniqueParties(
-  assignments: Process['nomination_assignments'],
-): PartyEmblem[] {
-  return [
-    ...new Map(
-      assignments.map((assignment) => [
-        assignment.political_party_id,
-        {
-          id: assignment.political_party_id,
-          name: assignment.political_party_name,
-          acronym: assignment.political_party_acronym,
-          logoUrl: assignment.political_party_logo_url,
-        },
-      ]),
-    ).values(),
-  ]
-}
-
-function allianceTypeLabel(type?: string): string {
-  if (type === 'common_candidacy') return 'Candidatura común'
-  if (type) return 'Coalición'
-  return 'Convenio'
-}
-
 function columnClassName(columnId: string): string | undefined {
   return {
     folio: 'w-44',
@@ -419,16 +284,6 @@ function formatDateTime(value: string): { date: string; time: string } {
     ),
     time: new Intl.DateTimeFormat('es-MX', { timeStyle: 'short' }).format(date),
   }
-}
-
-function initials(value: string): string {
-  return value
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toLocaleUpperCase('es-MX')
 }
 
 function isInteractiveElement(target: EventTarget | null): boolean {

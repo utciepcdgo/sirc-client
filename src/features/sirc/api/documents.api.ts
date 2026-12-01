@@ -14,7 +14,11 @@ export type UploadApplicationDocumentInput = {
   ownerId: number
   type: string
   file: File
+  onProgress?: (progress: DocumentUploadProgress) => void
 }
+
+export type DocumentUploadProgress =
+  { phase: 'uploading'; percentage: number } | { phase: 'confirming' }
 
 export async function getDocumentDownload(documentId: number): Promise<string> {
   const response = await apiRequest<unknown>(
@@ -29,6 +33,7 @@ export async function uploadApplicationDocument({
   ownerId,
   type,
   file,
+  onProgress,
 }: UploadApplicationDocumentInput) {
   const sha256 = await sha256Hex(file)
   const initiated = documentUploadResponseSchema.parse(
@@ -49,23 +54,55 @@ export async function uploadApplicationDocument({
   const headers = new Headers(initiated.upload.headers)
   if (!headers.has('Content-Type')) headers.set('Content-Type', file.type)
 
-  const uploadResponse = await fetch(initiated.upload.url, {
-    method: initiated.upload.method,
-    headers,
-    body: file,
-  })
-  if (!uploadResponse.ok) {
+  const { method, url } = initiated.upload
+  const uploaded = onProgress
+    ? await sendWithProgress(url, method, headers, file, onProgress)
+    : (await fetch(url, { method, headers, body: file })).ok
+
+  if (!uploaded) {
     throw new Error(
-      'El almacenamiento no aceptó el archivo. Verifica tu conexión e intenta nuevamente.',
+      onProgress
+        ? 'No se pudo subir el archivo. Revisa la conexión y vuelve a intentar la carga.'
+        : 'El almacenamiento no aceptó el archivo. Verifica tu conexión e intenta nuevamente.',
     )
   }
 
+  onProgress?.({ phase: 'confirming' })
   const confirmed = await apiRequest<unknown>(
     `/api/sirc/documents/${initiated.document.id}/confirm`,
     { method: 'POST' },
   )
 
   return documentConfirmationResponseSchema.parse(confirmed).data.document
+}
+
+function sendWithProgress(
+  url: string,
+  method: 'PUT',
+  headers: Headers,
+  file: File,
+  onProgress: (progress: DocumentUploadProgress) => void,
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const request = new XMLHttpRequest()
+    request.upload.addEventListener('progress', (event) => {
+      if (event.lengthComputable && event.total > 0) {
+        onProgress({
+          phase: 'uploading',
+          percentage: Math.floor((event.loaded / event.total) * 100),
+        })
+      }
+    })
+    request.addEventListener('load', () =>
+      resolve(request.status >= 200 && request.status < 300),
+    )
+    for (const event of ['error', 'abort', 'timeout']) {
+      request.addEventListener(event, () => resolve(false))
+    }
+    request.open(method, url)
+    headers.forEach((value, name) => request.setRequestHeader(name, value))
+    request.send(file)
+  })
 }
 
 async function sha256Hex(file: File): Promise<string> {

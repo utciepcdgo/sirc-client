@@ -13,10 +13,11 @@ import {
   FilePlus2Icon,
   HomeIcon,
   LogOutIcon,
+  UserRoundIcon,
 } from 'lucide-react'
 
 import { ThemeToggle } from '#/components/theme-toggle'
-import { Avatar, AvatarFallback } from '#/components/ui/avatar'
+import { Avatar, AvatarFallback, AvatarImage } from '#/components/ui/avatar'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,6 +27,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '#/components/ui/dropdown-menu'
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '#/components/ui/select'
 import { Separator } from '#/components/ui/separator'
 import {
   Sidebar,
@@ -47,7 +56,14 @@ import { TooltipProvider } from '#/components/ui/tooltip'
 import { authQueryKeys, logout } from '#/features/auth/api/auth.api'
 import type { AuthUser } from '#/features/auth/types/auth.types'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
+import {
+  accreditationKey,
+  portalAccreditations,
+  PortalAccreditationContext,
+} from '#/features/sirc/lib/portal-accreditation'
+import type { PortalAccreditation } from '#/features/sirc/lib/portal-accreditation'
 import type { SircContext } from '#/features/sirc/types/context.types'
+import { RegistrationCountdown } from './registration-countdown'
 
 type NavTarget = '/' | '/solicitudes' | '/solicitudes/nueva'
 
@@ -59,6 +75,24 @@ export function PortalShell({
   context: SircContext
 }) {
   const activeProcess = context.processes.at(0)
+  const accreditations = portalAccreditations(context)
+  const accreditedParties = accreditations.filter(
+    (item) => item.kind === 'political_party',
+  )
+  const accountEmblemUrl =
+    accreditedParties.length === 1 ? accreditedParties[0].logoUrl : undefined
+  const [selection, setSelection] = useState<{
+    userId: AuthUser['id']
+    key: string
+  }>()
+  const accreditation =
+    accreditations.length === 1
+      ? accreditations[0]
+      : accreditations.find(
+          (item) =>
+            selection?.userId === user.id &&
+            accreditationKey(item) === selection.key,
+        )
   const mayCreate =
     user.roles.includes('admin') ||
     user.permissions.includes('sirc-candidacy-create')
@@ -74,19 +108,41 @@ export function PortalShell({
           Ir al contenido
         </a>
 
-        <AppSidebar user={user} mayCreate={mayCreate} pathname={pathname} />
+        <AppSidebar
+          user={user}
+          mayCreate={mayCreate}
+          pathname={pathname}
+          activeProcess={activeProcess}
+          accountEmblemUrl={accountEmblemUrl}
+        />
 
         <SidebarInset className="min-w-0">
-          <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-            <SidebarTrigger className="-ml-1" />
+          <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2.5 border-b bg-background px-4 py-2">
+            <SidebarTrigger
+              aria-label="Mostrar u ocultar la barra lateral"
+              className="-ml-1"
+            />
             <Separator
               orientation="vertical"
               className="mr-1 data-[orientation=vertical]:h-4"
             />
-            <p className="min-w-0 truncate text-sm font-medium text-muted-foreground">
+            {accreditations.length > 0 ? (
+              <PortalAccreditationMark
+                accreditation={accreditation}
+                options={accreditations}
+                onChange={(key) => setSelection({ userId: user.id, key })}
+              />
+            ) : null}
+            <p
+              className={
+                accreditations.length > 0
+                  ? 'ml-auto hidden min-w-0 truncate text-sm text-muted-foreground lg:block'
+                  : 'min-w-0 flex-1 text-sm text-muted-foreground'
+              }
+            >
               {activeProcess?.name ?? 'Sin proceso activo'}
             </p>
-            <div className="ml-auto flex items-center gap-1">
+            <div className="ml-auto flex shrink-0 items-center gap-1">
               <ThemeToggle />
             </div>
           </header>
@@ -103,7 +159,11 @@ export function PortalShell({
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3, ease: 'easeOut' }}
             >
-              <Outlet />
+              <PortalAccreditationContext.Provider
+                value={accreditation ?? null}
+              >
+                <Outlet />
+              </PortalAccreditationContext.Provider>
             </motion.div>
           </main>
         </SidebarInset>
@@ -112,17 +172,100 @@ export function PortalShell({
   )
 }
 
+function PortalAccreditationMark({
+  accreditation,
+  options,
+  onChange,
+}: {
+  accreditation?: PortalAccreditation
+  options: PortalAccreditation[]
+  onChange: (key: string) => void
+}) {
+  const items = options.map((option) => ({
+    label: option.name,
+    value: accreditationKey(option),
+  }))
+
+  return (
+    <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+      {accreditation ? (
+        <Avatar
+          className="size-10 shrink-0 rounded-none after:hidden sm:size-12"
+          aria-hidden="true"
+        >
+          {accreditation.logoUrl ? (
+            <AvatarImage
+              src={accreditation.logoUrl}
+              alt=""
+              className="rounded-none object-contain"
+            />
+          ) : null}
+          <AvatarFallback className="rounded-md">
+            {accreditation.kind === 'political_party' ? (
+              accreditation.acronym?.trim() ||
+              accreditation.name.slice(0, 2).toLocaleUpperCase('es-MX')
+            ) : (
+              <UserRoundIcon />
+            )}
+          </AvatarFallback>
+        </Avatar>
+      ) : null}
+      {options.length > 1 ? (
+        <Select
+          items={items}
+          value={accreditation ? accreditationKey(accreditation) : null}
+          onValueChange={(value) => value && onChange(value)}
+        >
+          <SelectTrigger
+            aria-label="Acreditación de la cuenta"
+            className="min-h-10 min-w-0 w-full whitespace-normal data-[size=default]:h-auto *:data-[slot=select-value]:line-clamp-none"
+          >
+            <SelectValue
+              className="min-w-0 wrap-anywhere"
+              placeholder="Seleccionar acreditación"
+            />
+          </SelectTrigger>
+          <SelectContent
+            alignItemWithTrigger={false}
+            className="max-w-[calc(100vw-2rem)]"
+          >
+            <SelectGroup>
+              {items.map((item) => (
+                <SelectItem
+                  key={item.value}
+                  value={item.value}
+                  className="whitespace-normal"
+                >
+                  {item.label}
+                </SelectItem>
+              ))}
+            </SelectGroup>
+          </SelectContent>
+        </Select>
+      ) : (
+        <p className="min-w-0 wrap-anywhere text-sm font-semibold">
+          {accreditation?.name}
+        </p>
+      )}
+    </div>
+  )
+}
+
 function AppSidebar({
   user,
   mayCreate,
   pathname,
+  activeProcess,
+  accountEmblemUrl,
 }: {
   user: AuthUser
   mayCreate: boolean
   pathname: string
+  activeProcess: SircContext['processes'][number] | undefined
+  accountEmblemUrl?: string | null
 }) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar side="left" collapsible="icon">
       <SidebarHeader className="items-center gap-1.5 border-b px-2 py-3">
         <Link
           to="/"
@@ -181,9 +324,12 @@ function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter className="border-t">
+        {activeProcess ? (
+          <RegistrationCountdown process={activeProcess} />
+        ) : null}
         <SidebarMenu>
           <SidebarMenuItem>
-            <UserMenu user={user} />
+            <UserMenu user={user} emblemUrl={accountEmblemUrl} />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
@@ -216,7 +362,13 @@ function NavItem({
   )
 }
 
-function UserMenu({ user }: { user: AuthUser }) {
+function UserMenu({
+  user,
+  emblemUrl,
+}: {
+  user: AuthUser
+  emblemUrl?: string | null
+}) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [isLoggingOut, setIsLoggingOut] = useState(false)
@@ -234,8 +386,6 @@ function UserMenu({ user }: { user: AuthUser }) {
     }
   }
 
-  const initial = user.name.trim().charAt(0).toUpperCase() || 'U'
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -244,11 +394,7 @@ function UserMenu({ user }: { user: AuthUser }) {
             size="lg"
             className="data-open:bg-sidebar-accent data-open:text-sidebar-accent-foreground"
           >
-            <Avatar className="size-8 rounded-md">
-              <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">
-                {initial}
-              </AvatarFallback>
-            </Avatar>
+            <AccountAvatar name={user.name} emblemUrl={emblemUrl} />
             <span className="grid min-w-0 flex-1 text-left leading-tight">
               <span className="truncate text-sm font-medium">{user.name}</span>
               <span className="truncate text-xs text-muted-foreground">
@@ -268,11 +414,7 @@ function UserMenu({ user }: { user: AuthUser }) {
         <DropdownMenuGroup>
           <DropdownMenuLabel className="p-0 font-normal">
             <div className="flex items-center gap-2 px-1.5 py-1.5">
-              <Avatar className="size-8 rounded-md">
-                <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">
-                  {initial}
-                </AvatarFallback>
-              </Avatar>
+              <AccountAvatar name={user.name} emblemUrl={emblemUrl} />
               <div className="grid min-w-0 flex-1 leading-tight">
                 <span className="truncate text-sm font-medium">
                   {user.name}
@@ -295,5 +437,28 @@ function UserMenu({ user }: { user: AuthUser }) {
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  )
+}
+
+function AccountAvatar({
+  name,
+  emblemUrl,
+}: {
+  name: string
+  emblemUrl?: string | null
+}) {
+  return (
+    <Avatar aria-hidden="true" className="size-8 rounded-md after:hidden">
+      {emblemUrl ? (
+        <AvatarImage
+          src={emblemUrl}
+          alt=""
+          className="rounded-md object-contain"
+        />
+      ) : null}
+      <AvatarFallback className="rounded-md bg-primary text-xs font-semibold text-primary-foreground">
+        {name.trim().charAt(0).toLocaleUpperCase('es-MX') || 'U'}
+      </AvatarFallback>
+    </Avatar>
   )
 }

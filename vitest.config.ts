@@ -1,6 +1,6 @@
 import { fileURLToPath, URL } from 'node:url'
 
-import { defineConfig } from 'vitest/config'
+import { configDefaults, defineConfig } from 'vitest/config'
 
 export default defineConfig({
   resolve: {
@@ -11,5 +11,12 @@ export default defineConfig({
   test: {
     clearMocks: true,
     environment: 'node',
+    env: {
+      VITE_APP_URL: 'https://sirc.example.invalid',
+      VITE_API_URL: 'https://api.example.invalid',
+      VITE_APP_TITLE: 'SIRC',
+      VITE_XSRF_COOKIE_NAME: 'SIRC-XSRF-TOKEN',
+    },
+    exclude: [...configDefaults.exclude, '**/.codex-build/**'],
   },
 })

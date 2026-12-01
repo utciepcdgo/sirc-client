@@ -11,8 +11,8 @@ import { nitro } from 'nitro/vite'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { Plugin } from 'vite'
 
-const config = defineConfig(({ mode }) => {
-  const runtimeEnv = loadEnv(mode, process.cwd(), '')
+const config = defineConfig(({ command, isPreview, mode }) => {
+  const runtimeEnv = loadEnv(mode, process.cwd(), 'VITE_')
   const appUrlValue = runtimeEnv.VITE_APP_URL
 
   if (!appUrlValue) {
@@ -20,10 +20,13 @@ const config = defineConfig(({ mode }) => {
   }
 
   const appUrl = new URL(appUrlValue)
-  const port = Number(appUrl.port)
+  const isDevelopmentServer = command === 'serve' && !isPreview
+  const developmentPort = Number(appUrl.port)
 
-  if (!port) {
-    throw new Error('VITE_APP_URL debe incluir un puerto explícito.')
+  if (isDevelopmentServer && !developmentPort) {
+    throw new Error(
+      'VITE_APP_URL debe incluir un puerto explícito para el servidor de desarrollo.',
+    )
   }
 
   return {
@@ -31,20 +34,20 @@ const config = defineConfig(({ mode }) => {
     optimizeDeps: {
       include: ['use-sync-external-store/shim/with-selector'],
     },
-    server: {
-      host: appUrl.hostname,
-      port,
-      strictPort: true,
-    },
+    server: isDevelopmentServer
+      ? { host: appUrl.hostname, port: developmentPort, strictPort: true }
+      : undefined,
     preview: {
-      host: appUrl.hostname,
-      port,
+      host: '127.0.0.1',
       strictPort: true,
     },
     plugins: [
-      canonicalOriginRedirect(appUrl),
       devtools(),
-      nitro({ rollupConfig: { external: [/^@sentry\//] } }),
+      ...(isDevelopmentServer ? [canonicalOriginRedirect(appUrl)] : []),
+      nitro({
+        preset: 'node-server',
+        rollupConfig: { external: [/^@sentry\//] },
+      }),
       tailwindcss(),
       tanstackStart(),
       viteReact(),
@@ -76,9 +79,6 @@ function canonicalOriginRedirect(appUrl: URL): Plugin {
   return {
     name: 'sirc-canonical-origin',
     configureServer(server) {
-      server.middlewares.use(redirect)
-    },
-    configurePreviewServer(server) {
       server.middlewares.use(redirect)
     },
   }

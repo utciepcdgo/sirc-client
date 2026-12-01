@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import {
+  createCandidacySubstitution,
   getRegistrationDossier,
   respondToRequirement,
 } from '#/features/sirc/api/dossiers.api'
@@ -71,6 +72,115 @@ const dossierFixture = {
 describe('dossiers api', () => {
   beforeEach(() => apiRequestMock.mockReset())
 
+  it('envía el borrador elegido en lugar de crear otro', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        substitution: {
+          id: 90,
+          status: 'pending',
+          cause: 'renunciation',
+          original_registration_id: 81,
+          replacement_registration_id: 82,
+          replacement_application_id: 43,
+          requested_at: '2027-03-19T10:00:00-06:00',
+        },
+      },
+    })
+    const result = await createCandidacySubstitution({
+      registrationId: 81,
+      cause: 'renunciation',
+      reason: ' Se adjunta la renuncia. ',
+      destinationApplicationId: 43,
+    })
+    expect(result.replacement_application_id).toBe(43)
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/sirc/registrations/81/substitutions',
+      expect.objectContaining({
+        method: 'POST',
+        body: {
+          cause: 'renunciation',
+          reason: 'Se adjunta la renuncia.',
+          destination_application_id: 43,
+        },
+      }),
+    )
+  })
+
+  it('envía el integrante saliente sin exigir una causal excepcional', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        substitution: {
+          id: 90,
+          status: 'pending',
+          cause: 'during_registration',
+          original_registration_id: 81,
+          original_member_id: 101,
+          replacement_registration_id: 82,
+          replacement_application_id: 43,
+          requested_at: '2027-03-19T10:00:00-06:00',
+        },
+      },
+    })
+
+    const result = await createCandidacySubstitution({
+      registrationId: 81,
+      cause: 'during_registration',
+      reason: '',
+      originalMemberId: 101,
+    })
+
+    expect(result.original_member_id).toBe(101)
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/sirc/registrations/81/substitutions',
+      expect.objectContaining({
+        method: 'POST',
+        body: {
+          cause: 'during_registration',
+          reason: '',
+          original_member_id: 101,
+        },
+      }),
+    )
+  })
+
+  it('opens a data correction without sending a substitution cause or reason', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        substitution: {
+          id: 5,
+          status: 'pending',
+          cause: 'data_correction',
+          original_registration_id: 81,
+          original_member_id: 101,
+          replacement_registration_id: 84,
+          replacement_application_id: 13,
+          requested_at: '2027-03-19T10:00:00-06:00',
+        },
+      },
+    })
+
+    const result = await createCandidacySubstitution({
+      registrationId: 81,
+      cause: 'data_correction',
+      reason: '',
+      originalMemberId: 101,
+      destinationApplicationId: 13,
+    })
+
+    expect(result.cause).toBe('data_correction')
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/sirc/registrations/81/data-corrections',
+      expect.objectContaining({
+        method: 'POST',
+        headers: { 'Idempotency-Key': expect.any(String) },
+        body: { original_member_id: 101, destination_application_id: 13 },
+      }),
+    )
+  })
+
   it('reads the candidacy dossier', async () => {
     apiRequestMock.mockResolvedValueOnce({
       success: true,
@@ -85,6 +195,43 @@ describe('dossiers api', () => {
     )
     expect(dossier.territory.district?.head_name).toBe('Durango')
     expect(dossier.capabilities.can_view_internal_review).toBe(false)
+  })
+
+  it('keeps the submitted version without exposing protected identity attributes', async () => {
+    apiRequestMock.mockResolvedValueOnce({
+      success: true,
+      data: {
+        dossier: {
+          ...dossierFixture,
+          submitted_snapshot: {
+            members: [
+              {
+                id: 22,
+                person: {
+                  full_name: 'PERSONA PRESENTADA',
+                  birth_date: '1989-11-21',
+                  birth_country: { name: 'México' },
+                  curp: 'dato protegido',
+                  elector_key_hash: 'dato protegido',
+                },
+                details: { occupation: 'DOCENCIA' },
+              },
+            ],
+          },
+        },
+      },
+    })
+
+    const dossier = await getRegistrationDossier(81)
+    const submitted = dossier.submitted_snapshot?.members[0]
+    expect(submitted?.person).toMatchObject({
+      full_name: 'PERSONA PRESENTADA',
+      birth_date: '1989-11-21',
+      birth_country: { name: 'México' },
+    })
+    expect(submitted?.person).not.toHaveProperty('curp')
+    expect(submitted?.person).not.toHaveProperty('elector_key_hash')
+    expect(submitted?.details).toEqual({ occupation: 'DOCENCIA' })
   })
 
   it('presents a requirement response with an idempotency key', async () => {

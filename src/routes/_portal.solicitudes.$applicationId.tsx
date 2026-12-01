@@ -24,12 +24,16 @@ export const Route = createFileRoute('/_portal/solicitudes/$applicationId')({
 
 function ApplicationDraftPage() {
   const { applicationId } = Route.useParams()
-  const { sircContext } = Route.useRouteContext()
+  const { sircContext, user } = Route.useRouteContext()
   const application = useSuspenseQuery(
     applicationDraftQueryOptions(Number(applicationId)),
   ).data
 
   return (
-    <ApplicationDraftOverview application={application} context={sircContext} />
+    <ApplicationDraftOverview
+      application={application}
+      context={sircContext}
+      user={user}
+    />
   )
 }

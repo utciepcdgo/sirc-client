@@ -18,7 +18,7 @@ import { Route as LoginTwoFactorRouteImport } from './routes/login_.two-factor'
 import { Route as PortalSolicitudesIndexRouteImport } from './routes/_portal.solicitudes.index'
 import { Route as PortalSolicitudesApplicationIdRouteImport } from './routes/_portal.solicitudes.$applicationId'
 import { Route as PortalSolicitudesNuevaRouteImport } from './routes/_portal.solicitudes.nueva'
-import { Route as PortalSolicitudesApplicationIdCandidaturasRegistrationIdRouteImport } from './routes/_portal.solicitudes.$applicationId.candidaturas.$registrationId'
+import { Route as PortalSolicitudesApplicationIdCandidaturasRegistrationIdRouteImport } from './routes/_portal.solicitudes.$applicationId_.candidaturas.$registrationId'
 
 const PortalRoute = PortalRouteImport.update({
   id: '/_portal',
@@ -67,9 +67,9 @@ const PortalSolicitudesNuevaRoute = PortalSolicitudesNuevaRouteImport.update({
 } as any)
 const PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute =
   PortalSolicitudesApplicationIdCandidaturasRegistrationIdRouteImport.update({
-    id: '/candidaturas/$registrationId',
-    path: '/candidaturas/$registrationId',
-    getParentRoute: () => PortalSolicitudesApplicationIdRoute,
+    id: '/$applicationId_/candidaturas/$registrationId',
+    path: '/$applicationId/candidaturas/$registrationId',
+    getParentRoute: () => PortalSolicitudesRoute,
   } as any)
 
 export interface FileRoutesByFullPath {
@@ -78,7 +78,7 @@ export interface FileRoutesByFullPath {
   '/sin-acceso': typeof SinAccesoRoute
   '/solicitudes': typeof PortalSolicitudesRouteWithChildren
   '/login/two-factor': typeof LoginTwoFactorRoute
-  '/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRouteWithChildren
+  '/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRoute
   '/solicitudes/nueva': typeof PortalSolicitudesNuevaRoute
   '/solicitudes/': typeof PortalSolicitudesIndexRoute
   '/solicitudes/$applicationId/candidaturas/$registrationId': typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute
@@ -88,7 +88,7 @@ export interface FileRoutesByTo {
   '/sin-acceso': typeof SinAccesoRoute
   '/login/two-factor': typeof LoginTwoFactorRoute
   '/': typeof PortalIndexRoute
-  '/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRouteWithChildren
+  '/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRoute
   '/solicitudes/nueva': typeof PortalSolicitudesNuevaRoute
   '/solicitudes': typeof PortalSolicitudesIndexRoute
   '/solicitudes/$applicationId/candidaturas/$registrationId': typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute
@@ -101,10 +101,10 @@ export interface FileRoutesById {
   '/_portal/solicitudes': typeof PortalSolicitudesRouteWithChildren
   '/login_/two-factor': typeof LoginTwoFactorRoute
   '/_portal/': typeof PortalIndexRoute
-  '/_portal/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRouteWithChildren
+  '/_portal/solicitudes/$applicationId': typeof PortalSolicitudesApplicationIdRoute
   '/_portal/solicitudes/nueva': typeof PortalSolicitudesNuevaRoute
   '/_portal/solicitudes/': typeof PortalSolicitudesIndexRoute
-  '/_portal/solicitudes/$applicationId/candidaturas/$registrationId': typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute
+  '/_portal/solicitudes/$applicationId_/candidaturas/$registrationId': typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -139,7 +139,7 @@ export interface FileRouteTypes {
     | '/_portal/solicitudes/$applicationId'
     | '/_portal/solicitudes/nueva'
     | '/_portal/solicitudes/'
-    | '/_portal/solicitudes/$applicationId/candidaturas/$registrationId'
+    | '/_portal/solicitudes/$applicationId_/candidaturas/$registrationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -214,42 +214,29 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalSolicitudesNuevaRouteImport
       parentRoute: typeof PortalSolicitudesRoute
     }
-    '/_portal/solicitudes/$applicationId/candidaturas/$registrationId': {
-      id: '/_portal/solicitudes/$applicationId/candidaturas/$registrationId'
-      path: '/candidaturas/$registrationId'
+    '/_portal/solicitudes/$applicationId_/candidaturas/$registrationId': {
+      id: '/_portal/solicitudes/$applicationId_/candidaturas/$registrationId'
+      path: '/$applicationId/candidaturas/$registrationId'
       fullPath: '/solicitudes/$applicationId/candidaturas/$registrationId'
       preLoaderRoute: typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRouteImport
-      parentRoute: typeof PortalSolicitudesApplicationIdRoute
+      parentRoute: typeof PortalSolicitudesRoute
     }
   }
 }
 
-interface PortalSolicitudesApplicationIdRouteChildren {
+interface PortalSolicitudesRouteChildren {
+  PortalSolicitudesApplicationIdRoute: typeof PortalSolicitudesApplicationIdRoute
+  PortalSolicitudesNuevaRoute: typeof PortalSolicitudesNuevaRoute
+  PortalSolicitudesIndexRoute: typeof PortalSolicitudesIndexRoute
   PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute: typeof PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute
 }
 
-const PortalSolicitudesApplicationIdRouteChildren: PortalSolicitudesApplicationIdRouteChildren =
-  {
-    PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute:
-      PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute,
-  }
-
-const PortalSolicitudesApplicationIdRouteWithChildren =
-  PortalSolicitudesApplicationIdRoute._addFileChildren(
-    PortalSolicitudesApplicationIdRouteChildren,
-  )
-
-interface PortalSolicitudesRouteChildren {
-  PortalSolicitudesApplicationIdRoute: typeof PortalSolicitudesApplicationIdRouteWithChildren
-  PortalSolicitudesNuevaRoute: typeof PortalSolicitudesNuevaRoute
-  PortalSolicitudesIndexRoute: typeof PortalSolicitudesIndexRoute
-}
-
 const PortalSolicitudesRouteChildren: PortalSolicitudesRouteChildren = {
-  PortalSolicitudesApplicationIdRoute:
-    PortalSolicitudesApplicationIdRouteWithChildren,
+  PortalSolicitudesApplicationIdRoute: PortalSolicitudesApplicationIdRoute,
   PortalSolicitudesNuevaRoute: PortalSolicitudesNuevaRoute,
   PortalSolicitudesIndexRoute: PortalSolicitudesIndexRoute,
+  PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute:
+    PortalSolicitudesApplicationIdCandidaturasRegistrationIdRoute,
 }
 
 const PortalSolicitudesRouteWithChildren =

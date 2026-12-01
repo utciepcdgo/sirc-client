@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { residenceDateInputSchema } from '#/features/sirc/lib/date-only'
 
 export const registrationModalitySchema = z.enum([
   'legislative_district_formula',
@@ -256,13 +257,10 @@ const candidacyMemberDetailsInputSchema = z
     address_neighborhood: z.string().max(160).nullable().optional(),
     address_postal_code: z.string().max(10).nullable().optional(),
     address_municipality_id: z.number().int().positive().nullable().optional(),
+    address_municipality_name: z.string().max(160).nullable().optional(),
     address_state_name: z.string().max(120).nullable().optional(),
     address_country_code: z.string().length(2).nullable().optional(),
-    residence_started_on: z
-      .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/)
-      .nullable()
-      .optional(),
+    residence_started_on: residenceDateInputSchema,
     declared_residence_years: z.number().min(0).max(150).nullable().optional(),
     ballot_nickname: z.string().max(100).nullable().optional(),
     ballot_photo_document_id: z.number().int().positive().nullable().optional(),

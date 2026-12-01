@@ -1,8 +1,9 @@
-import { useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   CheckCircle2Icon,
   FileIcon,
+  EyeIcon,
   FileWarningIcon,
   LoaderCircleIcon,
   PaperclipIcon,
@@ -23,6 +24,7 @@ import {
 import { Badge } from '#/components/ui/badge'
 import {
   Field,
+  FieldContent,
   FieldDescription,
   FieldError,
   FieldLabel,
@@ -32,12 +34,18 @@ import { Spinner } from '#/components/ui/spinner'
 import { uploadApplicationDocument } from '#/features/sirc/api/documents.api'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { DocumentFilePond } from '#/features/sirc/components/applications/document-file-pond'
+import { DocumentPreviewDialog } from '#/features/sirc/components/shared/document-preview-dialog'
+import { isPdfDocument } from '#/features/sirc/lib/document-preview'
+import type { DocumentUploadProgress } from '#/features/sirc/api/documents.api'
+import type { DocumentPreviewSource } from '#/features/sirc/lib/document-preview'
 
 type Document = {
   id: number
   type: string
   original_name?: string
   name?: string
+  mime_type?: string
   status: string
   version?: number
 }
@@ -70,9 +78,19 @@ export function ApplicationDocumentUploader({
   disabled?: boolean
 }) {
   const inputId = useId()
+  const labelId = `${inputId}-label`
+  const descriptionId = `${inputId}-description`
+  const pickerId = `${inputId}-picker`
+  const replacementNoticeId = `${inputId}-replacement-notice`
+  const nativeFileInput = useRef<HTMLInputElement>(null)
+  const uploadButton = useRef<HTMLButtonElement>(null)
   const queryClient = useQueryClient()
   const [file, setFile] = useState<File | null>(null)
-  const [inputRevision, setInputRevision] = useState(0)
+  const [replacementOpen, setReplacementOpen] = useState(false)
+  const [filePondReady, setFilePondReady] = useState(false)
+  const [progress, setProgress] = useState<DocumentUploadProgress | null>(null)
+  const [preview, setPreview] = useState<DocumentPreviewSource | null>(null)
+  const [pickerRevision, setPickerRevision] = useState(0)
   const [localError, setLocalError] = useState<string | null>(null)
   const mutation = useMutation({
     mutationFn: uploadApplicationDocument,
@@ -81,15 +99,24 @@ export function ApplicationDocumentUploader({
         queryKey: sircQueryKeys.application(applicationId),
       })
       setFile(null)
+      setReplacementOpen(false)
       setLocalError(null)
-      setInputRevision((revision) => revision + 1)
-      toast.success(`Archivo cargado: ${label}.`)
+      resetPicker()
+      toast.success(
+        replacementOpen ? 'Archivo reemplazado.' : `Archivo cargado: ${label}.`,
+      )
     },
   })
+  useEffect(() => {
+    if (file) uploadButton.current?.focus()
+  }, [file])
+
   const current = useMemo(
     () =>
       documents
-        .filter((document) => document.type === type)
+        .filter(
+          (document) => document.type === type && document.status === 'ready',
+        )
         .reduce<Document | null>(
           (latest, document) =>
             latest === null || (document.version ?? 0) > (latest.version ?? 0)
@@ -102,34 +129,58 @@ export function ApplicationDocumentUploader({
   const accepted = Object.entries(allowedFiles)
     .flatMap(([extension, mimeTypes]) => [`.${extension}`, ...mimeTypes])
     .join(',')
-  const selectedOrCurrentName =
-    file?.name ??
+  const currentName =
     current?.original_name ??
     current?.name ??
     (current ? `Documento #${current.id}` : null)
+  const replacing = current !== null && replacementOpen && !disabled
+  const pickerVisible = !disabled && (current === null || replacing)
+  const canPickFile = pickerVisible && file === null && !mutation.isPending
+  const pickerDescription = replacing
+    ? `${replacementNoticeId} ${descriptionId}`
+    : descriptionId
+  const filePondActive = canPickFile && filePondReady
   const attachmentState = mutation.isPending
-    ? 'uploading'
+    ? progress?.phase === 'confirming'
+      ? 'processing'
+      : 'uploading'
     : localError !== null || mutation.isError
       ? 'error'
       : file !== null
         ? 'idle'
-        : current?.status === 'ready'
+        : current !== null
           ? 'done'
           : 'idle'
 
   const attachmentDescription = mutation.isPending
-    ? 'Cargando archivo…'
+    ? progress?.phase === 'confirming'
+      ? 'Confirmando la recepción…'
+      : progress?.phase === 'uploading'
+        ? `Cargando archivo · ${progress.percentage} %`
+        : 'Cargando archivo…'
     : localError
       ? localError
       : mutation.isError
         ? 'No se pudo cargar el archivo.'
         : file
-          ? `${formatFileType(file)} · ${formatBytes(file.size)} · listo para cargar`
-          : current?.status === 'ready'
+          ? replacing
+            ? 'Reemplazo listo para cargar'
+            : `${formatFileType(file)} · ${formatBytes(file.size)} · listo para cargar`
+          : current !== null
             ? 'Archivo cargado correctamente'
             : 'Sin archivo seleccionado'
 
+  function resetPicker() {
+    setFilePondReady(false)
+    setPickerRevision((revision) => revision + 1)
+  }
+
   function selectFile(selected: File | undefined) {
+    if (disabled || mutation.isPending) return
+    if (selected && !canPickFile) return
+    resetPicker()
+    mutation.reset()
+    setProgress(null)
     setLocalError(null)
     if (!selected) {
       setFile(null)
@@ -154,13 +205,21 @@ export function ApplicationDocumentUploader({
   }
 
   return (
-    <Field data-invalid={localError !== null || mutation.isError}>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <FieldLabel htmlFor={inputId}>
-          {label}
-          {required ? ' *' : ''}
+    <Field
+      className="min-w-0"
+      data-invalid={localError !== null || mutation.isError}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2 self-start">
+        <FieldLabel
+          id={labelId}
+          htmlFor={!filePondActive && canPickFile ? inputId : undefined}
+        >
+          <strong className="text-base leading-snug font-semibold">
+            {label}
+            {required ? ' *' : ''}
+          </strong>
         </FieldLabel>
-        {current?.status === 'ready' ? (
+        {current !== null ? (
           <Badge variant="success">
             <CheckCircle2Icon aria-hidden="true" />
             Cargado
@@ -183,88 +242,216 @@ export function ApplicationDocumentUploader({
           </Badge>
         )}
       </div>
-      <Input
-        key={inputRevision}
-        id={inputId}
-        type="file"
-        className="sr-only"
-        accept={accepted}
-        disabled={disabled || mutation.isPending}
-        aria-invalid={localError !== null || mutation.isError}
-        onChange={(event) => selectFile(event.target.files?.[0])}
-      />
-      <Attachment state={attachmentState} className="w-full">
-        <AttachmentMedia>
-          {mutation.isPending ? (
-            <Spinner />
-          ) : localError !== null || mutation.isError ? (
-            <FileWarningIcon aria-hidden="true" />
-          ) : current?.status === 'ready' && file === null ? (
-            <CheckCircle2Icon aria-hidden="true" />
-          ) : (
-            <FileIcon aria-hidden="true" />
-          )}
-        </AttachmentMedia>
-        <AttachmentContent>
-          <AttachmentTitle>
-            {selectedOrCurrentName ?? 'Sin archivo seleccionado'}
-          </AttachmentTitle>
-          <AttachmentDescription>{attachmentDescription}</AttachmentDescription>
-        </AttachmentContent>
-        <AttachmentActions>
-          {file ? (
-            <AttachmentAction
-              type="button"
-              aria-label={`Quitar ${file.name}`}
-              disabled={disabled || mutation.isPending}
-              onClick={() => selectFile(undefined)}
-            >
-              <XIcon aria-hidden="true" />
-            </AttachmentAction>
-          ) : null}
-          <AttachmentAction
-            render={<label htmlFor={inputId} />}
-            nativeButton={false}
-            size="sm"
-            aria-label={
-              current?.status === 'ready'
-                ? `Seleccionar un reemplazo para ${selectedOrCurrentName}`
-                : `Seleccionar archivo para ${label}`
-            }
-            aria-disabled={disabled || mutation.isPending}
+      <FieldContent className="min-w-0 gap-2">
+        {!filePondActive && canPickFile ? (
+          <Input
+            ref={nativeFileInput}
+            key={pickerRevision}
+            id={inputId}
+            type="file"
+            className="sr-only"
+            tabIndex={-1}
+            accept={accepted}
+            aria-describedby={pickerDescription}
+            aria-invalid={localError !== null || mutation.isError}
+            onChange={(event) => selectFile(event.target.files?.[0])}
+          />
+        ) : null}
+        <Attachment
+          state={attachmentState}
+          className="w-full"
+          hidden={
+            current === null && file === null && (filePondActive || disabled)
+          }
+        >
+          <AttachmentMedia>
+            {mutation.isPending ? (
+              <Spinner />
+            ) : localError !== null || mutation.isError ? (
+              <FileWarningIcon aria-hidden="true" />
+            ) : current !== null && file === null ? (
+              <CheckCircle2Icon aria-hidden="true" />
+            ) : (
+              <FileIcon aria-hidden="true" />
+            )}
+          </AttachmentMedia>
+          <AttachmentContent>
+            <AttachmentTitle>
+              {currentName ?? file?.name ?? 'Sin archivo seleccionado'}
+            </AttachmentTitle>
+            <AttachmentDescription>
+              {attachmentDescription}
+            </AttachmentDescription>
+            {replacing && file ? (
+              <AttachmentDescription title={file.name}>
+                Archivo nuevo: {file.name}
+              </AttachmentDescription>
+            ) : null}
+          </AttachmentContent>
+          <AttachmentActions className="min-w-0 max-w-full flex-wrap">
+            {file && isPdfDocument(file.name, file.type) ? (
+              <AttachmentAction
+                type="button"
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={() => setPreview({ kind: 'local', file })}
+              >
+                <EyeIcon data-icon="inline-start" />
+                Vista previa
+              </AttachmentAction>
+            ) : null}
+            {current !== null &&
+            isPdfDocument(
+              current.original_name ?? current.name ?? '',
+              current.mime_type,
+            ) ? (
+              <AttachmentAction
+                type="button"
+                size="sm"
+                aria-haspopup="dialog"
+                onClick={() =>
+                  setPreview({
+                    kind: 'stored',
+                    id: current.id,
+                    name:
+                      current.original_name ??
+                      current.name ??
+                      `Documento ${current.id}.pdf`,
+                  })
+                }
+              >
+                <EyeIcon data-icon="inline-start" />
+                {file ? 'Ver archivo cargado' : 'Ver documento'}
+              </AttachmentAction>
+            ) : null}
+            {file && !replacing ? (
+              <AttachmentAction
+                type="button"
+                aria-label={`Quitar ${file.name}`}
+                disabled={disabled || mutation.isPending}
+                onClick={() => selectFile(undefined)}
+              >
+                <XIcon aria-hidden="true" />
+              </AttachmentAction>
+            ) : null}
+            {current !== null && !disabled ? (
+              <AttachmentAction
+                type="button"
+                size="sm"
+                aria-expanded={replacing}
+                aria-controls={pickerId}
+                disabled={mutation.isPending}
+                onClick={() => {
+                  if (replacing) selectFile(undefined)
+                  else resetPicker()
+                  setReplacementOpen(!replacing)
+                }}
+              >
+                {replacing ? (
+                  <XIcon data-icon="inline-start" />
+                ) : (
+                  <PaperclipIcon data-icon="inline-start" />
+                )}
+                {replacing ? 'Cancelar reemplazo' : 'Reemplazar'}
+              </AttachmentAction>
+            ) : null}
+            {!filePondActive && canPickFile ? (
+              <AttachmentAction
+                type="button"
+                variant="default"
+                size="lg"
+                className="min-h-11 max-w-full whitespace-normal"
+                data-sirc-file-select=""
+                aria-label={`Seleccionar archivo: ${label}`}
+                aria-describedby={pickerDescription}
+                onClick={() => nativeFileInput.current?.click()}
+              >
+                <PaperclipIcon data-icon="inline-start" />
+                Seleccionar archivo
+              </AttachmentAction>
+            ) : null}
+            {file ? (
+              <AttachmentAction
+                ref={uploadButton}
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-describedby={replacing ? replacementNoticeId : undefined}
+                disabled={disabled || mutation.isPending}
+                onClick={() => {
+                  setProgress(null)
+                  mutation.mutate({
+                    ownerType,
+                    ownerId,
+                    type,
+                    file,
+                    onProgress: setProgress,
+                  })
+                }}
+              >
+                {mutation.isPending ? (
+                  <LoaderCircleIcon
+                    data-icon="inline-start"
+                    className="animate-spin"
+                  />
+                ) : (
+                  <UploadIcon data-icon="inline-start" />
+                )}
+                {mutation.isError
+                  ? 'Reintentar carga'
+                  : replacing
+                    ? 'Cargar reemplazo'
+                    : 'Cargar'}
+              </AttachmentAction>
+            ) : null}
+          </AttachmentActions>
+        </Attachment>
+        {!disabled ? (
+          <div
+            data-sirc-document-picker-slot=""
+            id={pickerId}
+            hidden={!canPickFile && !replacing}
+            className="flex flex-col gap-2"
           >
-            <PaperclipIcon data-icon="inline-start" />
-            {current?.status === 'ready' ? 'Reemplazar' : 'Seleccionar'}
-          </AttachmentAction>
-          {file ? (
-            <AttachmentAction
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={disabled || mutation.isPending}
-              onClick={() =>
-                mutation.mutate({ ownerType, ownerId, type, file })
-              }
-            >
-              {mutation.isPending ? (
-                <LoaderCircleIcon
-                  data-icon="inline-start"
-                  className="animate-spin"
-                />
-              ) : (
-                <UploadIcon data-icon="inline-start" />
-              )}
-              Cargar
-            </AttachmentAction>
-          ) : null}
-        </AttachmentActions>
-      </Attachment>
-      <FieldDescription>
-        {description ? `${description} ` : null}
-        {formatNames(allowedFiles)} · máximo {formatBytes(maxBytes)}.
-      </FieldDescription>
-      <FieldError>{localError}</FieldError>
-      <ApiErrorAlert error={mutation.error} title={`No se cargó ${label}`} />
+            {replacing ? (
+              <FieldDescription id={replacementNoticeId}>
+                El archivo actual se conservará hasta que se confirme la carga
+                del nuevo.
+              </FieldDescription>
+            ) : null}
+            {canPickFile ? (
+              <DocumentFilePond
+                key={pickerRevision}
+                accept={accepted}
+                label={label}
+                labelId={labelId}
+                descriptionId={pickerDescription}
+                onFile={selectFile}
+                onReady={setFilePondReady}
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </FieldContent>
+      <FieldContent className="min-w-0 gap-2">
+        <FieldDescription id={descriptionId}>
+          {description ? `${description} ` : null}
+          {formatNames(allowedFiles)} · máximo {formatBytes(maxBytes)}.
+        </FieldDescription>
+        <FieldError>{localError}</FieldError>
+        <ApiErrorAlert
+          error={mutation.error}
+          title={
+            replacing ? 'No se reemplazó el archivo' : `No se cargó ${label}`
+          }
+        />
+      </FieldContent>
+      {preview ? (
+        <DocumentPreviewDialog
+          source={preview}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
     </Field>
   )
 }

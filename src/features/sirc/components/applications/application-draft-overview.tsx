@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import {
   ArrowLeftIcon,
@@ -9,6 +10,8 @@ import {
   HandshakeIcon,
   LockKeyholeIcon,
   PlusIcon,
+  FileSpreadsheetIcon,
+  SendIcon,
   UserRoundIcon,
 } from 'lucide-react'
 
@@ -16,7 +19,15 @@ import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
-import { Dialog, DialogContent } from '#/components/ui/dialog'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '#/components/ui/dialog'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import {
   Empty,
   EmptyDescription,
@@ -29,10 +40,17 @@ import { ApplicationCandidacyManager } from '#/features/sirc/components/applicat
 import { ApplicationCompliancePanel } from '#/features/sirc/components/applications/application-compliance-panel'
 import { ApplicationMemberEditor } from '#/features/sirc/components/applications/application-member-editor'
 import { ApplicationSubmissionPanel } from '#/features/sirc/components/applications/application-submission-panel'
+import { applicationComplianceQueryOptions } from '#/features/sirc/api/applications.api'
 import { ApplicationStatusBadge } from '#/features/sirc/lib/application-status'
-// import { officeLabel } from '#/features/sirc/lib/candidacy-slots'
+import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
+import { registrationActor } from '#/features/sirc/lib/registration-actor'
+import {
+  officeLabel,
+  registrationTerritory,
+} from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircContext } from '#/features/sirc/types/context.types'
+import type { AuthUser } from '#/features/auth/types/auth.types'
 
 type Registration = ApplicationDraft['registrations'][number]
 
@@ -71,11 +89,16 @@ function groupRegistrationsByOffice(
 export function ApplicationDraftOverview({
   application,
   context,
+  user,
 }: {
   application: ApplicationDraft
   context: SircContext
+  user: Pick<AuthUser, 'roles' | 'permissions'>
 }) {
   const [isAddingCandidacy, setIsAddingCandidacy] = useState(false)
+  const { data: compliance } = useQuery(
+    applicationComplianceQueryOptions(application.id),
+  )
   const process = context.processes.find(
     (item) => item.id === application.electoral_process_id,
   )
@@ -87,27 +110,51 @@ export function ApplicationDraftOverview({
     (registration) => registration.registration_type === 'substitution',
   )
   const isSubstitution = substitutionRegistration !== undefined
+  const isCorrection = substitutionRegistration?.is_data_correction === true
+  const isIndividualSubstitution = application.registrations.some(
+    (registration) => registration.substitution_target_role != null,
+  )
+  const canUseExceptionalWindow = isSubstitution && !isIndividualSubstitution
   const canEdit =
     application.status === 'draft' &&
-    process !== undefined &&
-    ['configured', 'open'].includes(process.status)
+    (process?.status === 'open' ||
+      (isSubstitution
+        ? canUseExceptionalWindow && process?.status === 'closed'
+        : process?.status === 'configured'))
+  const canRemoveRegistration =
+    canEdit &&
+    (user.roles.includes('admin') ||
+      (user.permissions.includes('sirc-access') &&
+        user.permissions.includes('sirc-candidacy-edit') &&
+        (application.alliance_id === null ||
+          user.permissions.includes('sirc-process-manage'))))
+  const capture = compliance?.capture
+  const hasReceipt =
+    application.status !== 'draft' && Boolean(application.folio)
+  const presentationLabel = hasReceipt
+    ? 'Consultar acuse'
+    : process?.status === 'open' ||
+        (canUseExceptionalWindow && process?.status === 'closed')
+      ? 'Presentar solicitud'
+      : 'Preparar presentación'
 
   return (
     <div className="content-stack">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 space-y-1.5">
-          {process ? (
+        <div className="flex min-w-0 flex-col gap-1.5">
+          {process && context.processes.length > 1 ? (
             <p className="truncate text-xs font-medium text-muted-foreground">
               {process.name}
             </p>
           ) : null}
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <ActorEmblems actor={registrationActor(application, process)} />
             <h1 className="display-title">{actorName}</h1>
             <ApplicationStatusBadge status={application.status} />
             {isSubstitution ? (
               <Badge variant="warning">
                 <GitCompareArrowsIcon aria-hidden="true" />
-                Sustitución
+                {isCorrection ? 'Corrección de datos' : 'Sustitución'}
               </Badge>
             ) : null}
           </div>
@@ -116,62 +163,81 @@ export function ApplicationDraftOverview({
               application.folio
                 ? `Folio ${application.folio}`
                 : `N.º ${application.id}`
-            } · versión ${application.lock_version} · Actualizado ${formatDateTime(application.updated_at)}`}
+            } · Actualizado ${formatDateTime(application.updated_at)}`}
           </p>
+          {capture ? (
+            <p className="text-sm tabular-nums">
+              {capture.captured_people} de {capture.expected_people} integrantes
+              capturados
+            </p>
+          ) : null}
         </div>
-        <Button
-          variant="outline"
-          render={<Link to="/solicitudes" preload="intent" />}
-          nativeButton={false}
-        >
-          <ArrowLeftIcon data-icon="inline-start" />
-          Volver
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            render={<Link to="/solicitudes" preload="intent" />}
+            nativeButton={false}
+          >
+            <ArrowLeftIcon data-icon="inline-start" />
+            Volver
+          </Button>
+          {canEdit || hasReceipt ? (
+            <Dialog key={hasReceipt ? 'receipt' : 'presentation'}>
+              <DialogTrigger render={<Button type="button" />}>
+                {hasReceipt ? (
+                  <FileSpreadsheetIcon data-icon="inline-start" />
+                ) : (
+                  <SendIcon data-icon="inline-start" />
+                )}
+                {presentationLabel}
+              </DialogTrigger>
+              <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
+                <DialogHeader className="border-b px-5 py-4 pr-12">
+                  <DialogTitle>{presentationLabel}</DialogTitle>
+                  <DialogDescription className="sr-only">
+                    {hasReceipt
+                      ? 'Comprobante y datos de la presentación.'
+                      : 'Documentos de la solicitud y revisión previa a la presentación.'}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className="min-h-0 overflow-y-auto px-5 py-4">
+                  <ApplicationSubmissionPanel
+                    application={application}
+                    process={process}
+                    canEdit={canEdit}
+                    actorName={actorName}
+                  />
+                </div>
+              </DialogContent>
+            </Dialog>
+          ) : null}
+        </div>
       </header>
 
       {substitutionRegistration ? (
         <Alert className="border-warning/30 bg-warning/10">
           <GitCompareArrowsIcon aria-hidden="true" />
-          <AlertTitle>Solicitud de sustitución</AlertTitle>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>
-              Incluye únicamente la candidatura de reemplazo. El registro
-              anterior conserva su vigencia hasta la aprobación del IEPC.
-            </span>
-            {substitutionRegistration.supersedes ? (
-              <Button
-                size="sm"
-                variant="outline"
-                render={
-                  <Link
-                    to="/solicitudes/$applicationId/candidaturas/$registrationId"
-                    params={{
-                      applicationId: String(
-                        substitutionRegistration.supersedes
-                          .registration_application_id,
-                      ),
-                      registrationId: String(
-                        substitutionRegistration.supersedes.id,
-                      ),
-                    }}
-                    preload="intent"
-                  />
-                }
-                nativeButton={false}
-              >
-                Consultar registro anterior
-              </Button>
-            ) : null}
+          <AlertTitle>
+            {isCorrection
+              ? 'Solicitud de correcciones'
+              : 'Solicitud de sustituciones'}
+          </AlertTitle>
+          <AlertDescription>
+            {isCorrection
+              ? 'El expediente de origen conserva los datos y documentos presentados. El IEPC revisará los cambios de cada candidatura.'
+              : 'La solicitud anterior no cambia hasta que el IEPC resuelva el reemplazo.'}
           </AlertDescription>
         </Alert>
-      ) : (
+      ) : canEdit ? (
         <RegistrationSubjectAlert application={application} />
-      )}
+      ) : null}
 
-      <ApplicationStageAlert
-        applicationStatus={application.status}
-        processStatus={process?.status}
-      />
+      {!isSubstitution || !canEdit ? (
+        <ApplicationStageAlert
+          applicationStatus={application.status}
+          processStatus={process?.status}
+        />
+      ) : null}
 
       <Dialog
         open={isAddingCandidacy}
@@ -190,93 +256,110 @@ export function ApplicationDraftOverview({
         </DialogContent>
       </Dialog>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
-        <Card>
-          <CardHeader className="border-b">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-base">Candidaturas</CardTitle>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {application.registrations.length}{' '}
-                  {application.registrations.length === 1
-                    ? 'registro integrado'
-                    : 'registros integrados'}
-                </p>
-              </div>
-              {canEdit &&
-              !isSubstitution &&
-              application.registrations.length > 0 ? (
-                <Button size="sm" onClick={() => setIsAddingCandidacy(true)}>
-                  <PlusIcon data-icon="inline-start" />
-                  Agregar
-                </Button>
-              ) : null}
-            </div>
-          </CardHeader>
-          <CardContent className="px-0">
-            {application.registrations.length === 0 ? (
-              <Empty className="border-0 py-12">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon">
-                    <FolderOpenIcon />
-                  </EmptyMedia>
-                  <EmptyTitle>Sin candidaturas</EmptyTitle>
-                  <EmptyDescription>
-                    Esta solicitud todavía no contiene candidaturas.
-                  </EmptyDescription>
-                </EmptyHeader>
-                {canEdit && !isSubstitution ? (
-                  <EmptyContent>
-                    <Button onClick={() => setIsAddingCandidacy(true)}>
-                      <PlusIcon data-icon="inline-start" />
-                      Agregar candidatura
-                    </Button>
-                  </EmptyContent>
+      <Tabs defaultValue="candidaturas" className="min-w-0 gap-4">
+        <div className="border-b">
+          <TabsList variant="line" aria-label="Secciones de la solicitud">
+            <TabsTrigger value="candidaturas" className="px-3">
+              Candidaturas
+            </TabsTrigger>
+            <TabsTrigger value="cumplimiento" className="px-3">
+              Cumplimiento
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <TabsContent value="candidaturas" className="min-w-0">
+          <Card>
+            <CardHeader className="border-b">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base">Candidaturas</CardTitle>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {application.registrations.length}{' '}
+                    {application.registrations.length === 1
+                      ? 'registro integrado'
+                      : 'registros integrados'}
+                  </p>
+                </div>
+                {canEdit &&
+                !isSubstitution &&
+                application.registrations.length > 0 ? (
+                  <Button size="sm" onClick={() => setIsAddingCandidacy(true)}>
+                    <PlusIcon data-icon="inline-start" />
+                    Agregar
+                  </Button>
                 ) : null}
-              </Empty>
-            ) : process ? (
-              <div>
-                {registrationGroups.map((group) => (
-                  <section key={group.officeType}>
-                    {/* <div className="flex items-center justify-between gap-3 bg-muted/40 px-5 py-2">
-                      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                        {officeLabel(group.officeType)}
-                      </h3>
-                      {registrationGroups.length > 1 ? (
-                        <span className="text-xs text-muted-foreground tabular-nums">
-                          {group.items.length}
-                        </span>
-                      ) : null}
-                    </div> */}
-                    <div className="divide-y">
-                      {group.items.map((registration) => (
-                        <ApplicationMemberEditor
-                          key={registration.id}
-                          application={application}
-                          registration={registration}
-                          process={process}
-                          canEdit={canEdit}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                ))}
               </div>
-            ) : null}
-          </CardContent>
-        </Card>
+            </CardHeader>
+            <CardContent className="px-0">
+              {application.registrations.length === 0 ? (
+                <Empty className="border-0 py-12">
+                  <EmptyHeader>
+                    <EmptyMedia variant="icon">
+                      <FolderOpenIcon />
+                    </EmptyMedia>
+                    <EmptyTitle>Sin candidaturas</EmptyTitle>
+                    <EmptyDescription>
+                      Esta solicitud todavía no contiene candidaturas.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                  {canEdit && !isSubstitution ? (
+                    <EmptyContent>
+                      <Button onClick={() => setIsAddingCandidacy(true)}>
+                        <PlusIcon data-icon="inline-start" />
+                        Agregar candidatura
+                      </Button>
+                    </EmptyContent>
+                  ) : null}
+                </Empty>
+              ) : process ? (
+                <div>
+                  {registrationGroups.map((group) => (
+                    <section key={group.officeType}>
+                      {registrationGroups.length > 1 ? (
+                        <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-5 py-2">
+                          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                            {officeLabel(group.officeType)}
+                          </h3>
+                        </div>
+                      ) : null}
+                      <div className="divide-y">
+                        {group.items.map((registration) => (
+                          <ApplicationMemberEditor
+                            key={registration.id}
+                            application={application}
+                            registration={registration}
+                            process={process}
+                            canEdit={canEdit}
+                            canRemoveRegistration={canRemoveRegistration}
+                          />
+                        ))}
+                      </div>
+                    </section>
+                  ))}
+                </div>
+              ) : null}
+            </CardContent>
+          </Card>
+        </TabsContent>
 
-        <aside className="flex flex-col gap-4">
-          <ApplicationCompliancePanel applicationId={application.id} />
-
-          <ApplicationSubmissionPanel
-            application={application}
-            process={process}
-            canEdit={canEdit}
-            actorName={actorName}
+        <TabsContent value="cumplimiento" className="min-w-0">
+          <ApplicationCompliancePanel
+            applicationId={application.id}
+            directPartyId={application.political_party_id}
+            lockVersion={application.lock_version}
+            territoryByRegistration={
+              process
+                ? new Map(
+                    application.registrations.map((registration) => [
+                      registration.id,
+                      registrationTerritory(registration, process).label,
+                    ]),
+                  )
+                : undefined
+            }
           />
-        </aside>
-      </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }
@@ -336,17 +419,7 @@ function ApplicationStageAlert({
   applicationStatus: string
   processStatus?: string
 }) {
-  if (applicationStatus !== 'draft') {
-    return (
-      <Alert>
-        <LockKeyholeIcon aria-hidden="true" />
-        <AlertTitle>Solicitud cerrada para captura</AlertTitle>
-        <AlertDescription>
-          La solicitud ya no admite cambios en sus candidaturas.
-        </AlertDescription>
-      </Alert>
-    )
-  }
+  if (applicationStatus !== 'draft' || processStatus === 'open') return null
 
   if (processStatus === 'configured') {
     return (
@@ -356,19 +429,6 @@ function ApplicationStageAlert({
         <AlertDescription>
           Permite capturar candidaturas. La presentación está pendiente de
           apertura.
-        </AlertDescription>
-      </Alert>
-    )
-  }
-
-  if (processStatus === 'open') {
-    return (
-      <Alert>
-        <CalendarClockIcon aria-hidden="true" />
-        <AlertTitle>Periodo de registro abierto</AlertTitle>
-        <AlertDescription>
-          Permite capturar candidaturas y preparar la solicitud para su
-          presentación.
         </AlertDescription>
       </Alert>
     )

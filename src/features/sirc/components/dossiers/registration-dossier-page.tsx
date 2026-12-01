@@ -1,12 +1,14 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   ArrowLeftIcon,
   CheckCircle2Icon,
+  ChevronDownIcon,
   CircleDotIcon,
   Clock3Icon,
   DownloadIcon,
+  EyeIcon,
   FileCheck2Icon,
   FileIcon,
   HistoryIcon,
@@ -14,7 +16,6 @@ import {
   MessageSquareReplyIcon,
   MessageSquareWarningIcon,
   SendIcon,
-  UserRoundIcon,
   XCircleIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
@@ -38,6 +39,11 @@ import {
   CardHeader,
   CardTitle,
 } from '#/components/ui/card'
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '#/components/ui/collapsible'
 import { Checkbox } from '#/components/ui/checkbox'
 import {
   Empty,
@@ -61,11 +67,26 @@ import { requirementResponseMutationOptions } from '#/features/sirc/api/dossiers
 import { getDocumentDownload } from '#/features/sirc/api/documents.api'
 import { ApplicationDocumentUploader } from '#/features/sirc/components/applications/application-document-uploader'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { DocumentPreviewDialog } from '#/features/sirc/components/shared/document-preview-dialog'
 import {
-  CandidacySubstitutionPanel,
+  CandidacyChangeDialog,
+  CandidacyChangeLink,
+  CandidacyChangeOrigin,
+  FormulaSubstitutionAction,
   SubstitutionBadge,
 } from '#/features/sirc/components/dossiers/candidacy-substitution-panel'
-import { officeLabel, roleLabel } from '#/features/sirc/lib/candidacy-slots'
+import { candidacyContextLabel } from '#/features/sirc/lib/candidacy-slots'
+import {
+  documentTypeLabel,
+  groupReceivedDocuments,
+} from '#/features/sirc/lib/dossier-documents'
+import {
+  dossierCurrentChangeTargets,
+  dossierMemberChanges,
+} from '#/features/sirc/lib/dossier-adjustments'
+import { usePortalAccreditation } from '#/features/sirc/lib/portal-accreditation'
+import { previewMimeType } from '#/features/sirc/lib/document-preview'
+import type { DocumentPreviewSource } from '#/features/sirc/lib/document-preview'
 import { RegistrationStatusBadge } from '#/features/sirc/lib/registration-status'
 import type { RegistrationDossier } from '#/features/sirc/types/dossier.types'
 
@@ -78,28 +99,79 @@ export function RegistrationDossierPage({
   dossier: RegistrationDossier
 }) {
   const activeRequirement = dossier.requirements.find(
-    (requirement) => requirement.status === 'notified',
+    (requirement) =>
+      requirement.status === 'notified' && !requirement.historical_only,
   )
+  const accreditation = usePortalAccreditation()
+  const sameSubject =
+    accreditation != null &&
+    (accreditation.kind === 'political_party'
+      ? dossier.registration_subject.type === 'political_party' &&
+        accreditation.id === dossier.application.political_party_id
+      : dossier.registration_subject.type === 'independent_candidacy' &&
+        accreditation.id === dossier.application.independent_applicant_id)
+  const subject = dossier.registration_subject
+  const subjectPrefix =
+    subject.type === 'coalition'
+      ? 'Coalición'
+      : subject.type === 'common_candidacy'
+        ? 'Candidatura común'
+        : ''
+  const subjectName =
+    subjectPrefix &&
+    !subject.name
+      .toLocaleLowerCase('es-MX')
+      .startsWith(subjectPrefix.toLocaleLowerCase('es-MX'))
+      ? `${subjectPrefix} ${subject.name}`
+      : subject.name
   const territory = territoryLabel(dossier)
+  const postulation = territory
+    ? candidacyContextLabel(
+        dossier.election.office_type,
+        dossier.election.election_principle,
+        Boolean(dossier.territory.district),
+        dossier.election.list_position,
+      )
+    : undefined
+  const title =
+    territory ??
+    (dossier.election.election_principle === 'proportional_representation'
+      ? [
+          'Representación proporcional',
+          dossier.election.list_position != null
+            ? `Posición ${dossier.election.list_position}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+      : (candidacyContextLabel(
+          dossier.election.office_type,
+          dossier.election.election_principle,
+          false,
+          null,
+        ) ?? 'Ámbito estatal'))
 
   return (
     <div className="content-stack">
       <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0">
-          <p className="text-xs font-medium text-muted-foreground">
-            {dossier.application.folio
-              ? `Solicitud ${dossier.application.folio}`
-              : `Solicitud N.º ${dossier.application.id}`}
-          </p>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="display-title">Expediente de candidatura</h1>
+        <div className="flex min-w-0 flex-col gap-1.5">
+          <h1 className="display-title max-w-none wrap-anywhere">{title}</h1>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <p className="text-base font-medium tabular-nums">
+              {dossier.application.folio
+                ? `Solicitud ${dossier.application.folio}`
+                : `Solicitud N.º ${dossier.application.id}`}
+            </p>
             <RegistrationStatusBadge status={dossier.registration.status} />
             <SubstitutionBadge dossier={dossier} />
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {territory} · {officeLabel(dossier.election.office_type)} ·{' '}
-            {dossier.registration_subject.name}
-          </p>
+          {!sameSubject || postulation ? (
+            <p className="text-sm text-muted-foreground">
+              {[!sameSubject ? subjectName : null, postulation]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          ) : null}
         </div>
         <Button
           variant="outline"
@@ -117,7 +189,7 @@ export function RegistrationDossierPage({
         </Button>
       </header>
 
-      <CandidacySubstitutionPanel dossier={dossier} />
+      <CandidacyChangeOrigin dossier={dossier} />
 
       {activeRequirement ? (
         <ActiveRequirementPanel
@@ -165,7 +237,10 @@ function ActiveRequirementPanel({
       dossier.registration.id,
     ),
   )
-  const documents = readyDocuments(dossier)
+  const documents = readyDocuments(dossier, requirement.member_ids)
+  const requiredMembers = dossier.members.filter((member) =>
+    requirement.member_ids?.includes(member.id),
+  )
   const responseError =
     response.trim().length > 0 && response.trim().length < 20
       ? 'La respuesta requiere al menos 20 caracteres.'
@@ -177,7 +252,9 @@ function ActiveRequirementPanel({
     await mutation.mutateAsync({
       requirementId: requirement.id,
       response,
-      documentIds: selectedDocumentIds,
+      documentIds: selectedDocumentIds.filter((id) =>
+        documents.some((document) => document.id === id),
+      ),
     })
     setResponse('')
     setSelectedDocumentIds([])
@@ -194,8 +271,22 @@ function ActiveRequirementPanel({
               Requerimiento pendiente
             </CardTitle>
             <CardDescription>
-              Fecha límite de respuesta: {formatDateTime(requirement.response_due_at)}.
+              Fecha límite de respuesta:{' '}
+              {formatDateTime(requirement.response_due_at)}.
             </CardDescription>
+            {requiredMembers.length > 0 ? (
+              <CardDescription>
+                Corresponde a:{' '}
+                {requiredMembers
+                  .map((member) =>
+                    member.role === 'primary'
+                      ? 'Persona propietaria'
+                      : 'Suplencia',
+                  )
+                  .join(' y ')}
+                .
+              </CardDescription>
+            ) : null}
           </div>
           <Badge variant="warning">
             <Clock3Icon aria-hidden="true" />
@@ -300,13 +391,7 @@ function ActiveRequirementPanel({
                             <AttachmentMedia>
                               <FileIcon aria-hidden="true" />
                             </AttachmentMedia>
-                            <AttachmentContent>
-                              <AttachmentTitle>{document.name}</AttachmentTitle>
-                              <AttachmentDescription>
-                                {documentTypeLabel(document.type)} ·{' '}
-                                {formatBytes(document.size_bytes)}
-                              </AttachmentDescription>
-                            </AttachmentContent>
+                            <DossierAttachmentText document={document} />
                           </Attachment>
                         </Field>
                       </FieldLabel>
@@ -373,35 +458,91 @@ function ActiveRequirementPanel({
 }
 
 function MembersCard({ dossier }: { dossier: RegistrationDossier }) {
+  const accreditation = usePortalAccreditation()
+  const currentTargets = dossierCurrentChangeTargets(dossier)
+  const representativePartyId =
+    accreditation?.kind === 'political_party' ? accreditation.id : null
+
+  function outsideAccreditedParty(
+    party: DossierMember['origin_political_party'],
+  ) {
+    return (
+      representativePartyId !== null &&
+      (party?.id ??
+        dossier.application.political_party_id ??
+        representativePartyId) !== representativePartyId
+    )
+  }
+
   return (
     <Card>
-      <CardHeader className="border-b">
-        <CardTitle className="text-base">
-          Integrantes de la candidatura
-        </CardTitle>
-        <CardDescription>
-          Personas y medidas compensatorias que forman parte de la fórmula.
-        </CardDescription>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2 border-b">
+        <CardTitle className="text-base">Integrantes</CardTitle>
+        <FormulaSubstitutionAction dossier={dossier} />
       </CardHeader>
       <CardContent className="px-0">
         <div className="divide-y">
-          {dossier.members.map((member) => (
-            <article key={member.id} className="flex gap-3 px-5 py-4">
-              <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted">
-                <UserRoundIcon aria-hidden="true" className="size-4" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium">{member.person.full_name}</p>
-                  <Badge variant="outline">{roleLabel(member.role)}</Badge>
+          {dossier.members.map((member) => {
+            const submitted = dossier.submitted_snapshot?.members.find(
+              ({ id }) => id === member.id,
+            )
+            const presentedName =
+              submitted?.person?.full_name ?? member.person.full_name
+            const current = currentTargets.find(
+              (target) => target.role === member.role,
+            )
+            const historical =
+              member.is_substituted === true || current !== undefined
+            const party = member.origin_political_party
+            const otherParty = outsideAccreditedParty(party)
+            return (
+              <article
+                key={member.id}
+                className="flex min-w-0 flex-col gap-2 px-4 py-4 sm:px-5"
+              >
+                {current ? (
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <MemberHeading name={current.name} role={current.role} />
+                    {!otherParty ? (
+                      <MemberChangeActions
+                        dossier={dossier}
+                        memberId={current.id}
+                        canStart
+                      />
+                    ) : null}
+                  </div>
+                ) : null}
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {current ? (
+                    <p className="min-w-0 wrap-anywhere text-sm text-muted-foreground">
+                      {current.name === presentedName
+                        ? 'Versión anterior'
+                        : `Versión anterior · ${presentedName}`}
+                    </p>
+                  ) : (
+                    <MemberHeading
+                      name={presentedName}
+                      role={member.role}
+                      historical={historical}
+                    />
+                  )}
+                  {!otherParty ? (
+                    <MemberChangeActions
+                      dossier={dossier}
+                      memberId={member.id}
+                      canStart={!historical}
+                    />
+                  ) : null}
                 </div>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {member.origin_political_party?.name ??
-                    dossier.political_party?.name ??
-                    dossier.registration_subject.name}
-                </p>
+                {party &&
+                party.id !== dossier.application.political_party_id &&
+                party.id !== representativePartyId ? (
+                  <p className="text-sm text-muted-foreground">
+                    Siglado a {party.name}
+                  </p>
+                ) : null}
                 {member.affirmative_actions.length > 0 ? (
-                  <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="flex flex-wrap gap-2">
                     {member.affirmative_actions.map((action) => (
                       <Badge key={action.id} variant="information">
                         {action.category_name ?? 'Medida compensatoria'}
@@ -409,28 +550,186 @@ function MembersCard({ dossier }: { dossier: RegistrationDossier }) {
                     ))}
                   </div>
                 ) : null}
-              </div>
-            </article>
-          ))}
+                <MemberReadOnlyDetails
+                  member={member}
+                  submitted={submitted}
+                  historical={historical}
+                />
+              </article>
+            )
+          })}
+          {currentTargets
+            .filter(
+              (target) =>
+                !dossier.members.some((member) => member.role === target.role),
+            )
+            .map((target) => (
+              <article
+                key={target.id}
+                className="flex flex-wrap items-center justify-between gap-2 px-4 py-4 sm:px-5"
+              >
+                <MemberHeading name={target.name} role={target.role} />
+                <MemberChangeActions
+                  dossier={dossier}
+                  memberId={target.id}
+                  canStart={!outsideAccreditedParty(null)}
+                />
+              </article>
+            ))}
         </div>
       </CardContent>
     </Card>
   )
 }
 
+function MemberHeading({
+  name,
+  role,
+  historical = false,
+}: {
+  name: string
+  role: DossierMember['role']
+  historical?: boolean
+}) {
+  return (
+    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+      <span className="text-sm text-muted-foreground">
+        {role === 'primary' ? 'Propietario' : 'Suplencia'}
+      </span>
+      <h3 className="min-w-0 wrap-anywhere font-medium">{name}</h3>
+      {historical ? <Badge variant="outline">Versión anterior</Badge> : null}
+    </div>
+  )
+}
+
+function MemberChangeActions({
+  dossier,
+  memberId,
+  canStart,
+}: {
+  dossier: RegistrationDossier
+  memberId: number
+  canStart: boolean
+}) {
+  const { correction, substitution, pending, lastResolved } =
+    dossierMemberChanges(dossier, memberId)
+  if (pending) return <CandidacyChangeLink change={pending} />
+  if ((!canStart || (!correction && !substitution)) && !lastResolved)
+    return null
+
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      {canStart && correction ? (
+        <CandidacyChangeDialog
+          dossier={dossier}
+          correction
+          member={correction}
+        />
+      ) : null}
+      {canStart && substitution ? (
+        <CandidacyChangeDialog dossier={dossier} member={substitution} />
+      ) : null}
+      {lastResolved ? <CandidacyChangeLink change={lastResolved} /> : null}
+    </div>
+  )
+}
+
+type DossierMember = RegistrationDossier['members'][number]
+type SubmittedMember = NonNullable<
+  RegistrationDossier['submitted_snapshot']
+>['members'][number]
+
+function MemberReadOnlyDetails({
+  member,
+  submitted,
+  historical,
+}: {
+  member: DossierMember
+  submitted?: SubmittedMember
+  historical: boolean
+}) {
+  const person = submitted ? submitted.person : member.person
+  const details = submitted ? submitted.details : member.details
+  const birthPlace = submitted?.person
+  const birthDate = person?.birth_date?.slice(0, 10)
+  const residenceDate = details?.residence_started_on
+  const fields: Array<[string, unknown]> = [
+    ['Fecha de nacimiento', shortCivilDate(birthDate)],
+    ['País de nacimiento', birthPlace?.birth_country?.name],
+    ['Estado de nacimiento', birthPlace?.birth_state_name],
+    ['Municipio de nacimiento', birthPlace?.birth_municipality_name],
+    [
+      'Sexo',
+      person?.parity_gender
+        ? dossierGenderLabel(person.parity_gender)
+        : undefined,
+    ],
+    ['Ocupación', details?.occupation],
+    ['Sección electoral', birthPlace?.voter_section],
+    ['Año de emisión', birthPlace?.voter_issue_year],
+    ['Estado de residencia', details?.address_state_name],
+    ['Municipio de residencia', details?.address_municipality_name],
+    ['Calle', details?.address_street],
+    ['Colonia', details?.address_neighborhood],
+    ['Número exterior', details?.address_exterior_number],
+    ['Número interior', details?.address_interior_number],
+    ['Residencia desde', shortCivilDate(residenceDate)],
+    ['Sobrenombre', details?.ballot_nickname],
+  ]
+  const visibleFields = fields.filter(
+    ([, value]) =>
+      (typeof value === 'string' && value.trim().length > 0) ||
+      typeof value === 'number',
+  )
+  if (!visibleFields.length) return null
+
+  return (
+    <Collapsible className="mt-2">
+      <CollapsibleTrigger
+        render={<Button variant="ghost" type="button" size="sm" />}
+      >
+        {historical ? 'Datos de la versión anterior' : 'Ver datos'}
+        <ChevronDownIcon data-icon="inline-end" />
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <dl className="mt-2 grid gap-x-6 gap-y-3 border-t pt-3 sm:grid-cols-2 lg:grid-cols-3">
+          {visibleFields.map(([label, value]) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm text-muted-foreground">{label}</dt>
+              <dd className="break-words text-sm font-medium">
+                {String(value)}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </CollapsibleContent>
+    </Collapsible>
+  )
+}
+
+function shortCivilDate(value: unknown) {
+  if (typeof value !== 'string') return undefined
+  const date = /^(\d{4})-(\d{2})-(\d{2})(?:$|T| )/.exec(value)
+  return date ? `${date[3]}/${date[2]}/${date[1]}` : undefined
+}
+
+function dossierGenderLabel(value: string) {
+  if (value === 'female') return 'Mujer'
+  if (value === 'male') return 'Hombre'
+  if (value === 'non_binary') return 'No binario'
+  return undefined
+}
+
 function DocumentsCard({ dossier }: { dossier: RegistrationDossier }) {
-  const documents = readyDocuments(dossier)
+  const groups = groupReceivedDocuments(dossier)
 
   return (
     <Card>
       <CardHeader className="border-b">
         <CardTitle className="text-base">Documentación recibida</CardTitle>
-        <CardDescription>
-          Archivos vigentes que forman parte de este expediente.
-        </CardDescription>
       </CardHeader>
       <CardContent>
-        {documents.length === 0 ? (
+        {groups.length === 0 ? (
           <Empty className="border-0 py-8">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -444,13 +743,32 @@ function DocumentsCard({ dossier }: { dossier: RegistrationDossier }) {
             </EmptyHeader>
           </Empty>
         ) : (
-          <div className="grid gap-2 md:grid-cols-2">
-            {documents.map((document) => (
-              <DossierDocumentAttachment
-                key={document.id}
-                document={document}
-              />
-            ))}
+          <div className="flex flex-col gap-5">
+            {groups.map((group) => {
+              const headingId = `dossier-documents-${group.id}`
+              return (
+                <section
+                  key={group.id}
+                  aria-labelledby={headingId}
+                  className="flex min-w-0 flex-col gap-2"
+                >
+                  <h3 id={headingId} className="text-sm font-semibold">
+                    {group.label}
+                  </h3>
+                  <ul className="grid gap-2 2xl:grid-cols-2">
+                    {group.documents.map((document) => (
+                      <li key={document.id} className="min-w-0">
+                        <DossierDocumentAttachment
+                          document={document}
+                          ownerLabelId={headingId}
+                          ownerLabel={group.label}
+                        />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )
+            })}
           </div>
         )}
       </CardContent>
@@ -458,55 +776,100 @@ function DocumentsCard({ dossier }: { dossier: RegistrationDossier }) {
   )
 }
 
+function DossierAttachmentText({ document }: { document: DossierDocument }) {
+  return (
+    <AttachmentContent>
+      <AttachmentTitle className="whitespace-normal wrap-break-word">
+        {documentTypeLabel(document)}
+      </AttachmentTitle>
+      <AttachmentDescription title={document.name}>
+        {document.name} · {formatBytes(document.size_bytes)}
+      </AttachmentDescription>
+    </AttachmentContent>
+  )
+}
+
 function DossierDocumentAttachment({
   document,
+  ownerLabelId,
+  ownerLabel,
 }: {
   document: DossierDocument
+  ownerLabelId: string
+  ownerLabel: string
 }) {
+  const [preview, setPreview] = useState<DocumentPreviewSource | null>(null)
+  const previewTrigger = useRef<HTMLButtonElement>(null)
+  const mimeType = previewMimeType(document.name, document.mime_type)
+  const label = documentTypeLabel(document)
   const download = useMutation({
     mutationFn: getDocumentDownload,
-    onError: () =>
-      toast.error('No se pudo preparar la descarga.'),
+    onSuccess: (url) => window.location.assign(url),
+    onError: () => toast.error('No se pudo preparar la descarga.'),
   })
 
-  async function openDownload() {
-    const url = await download.mutateAsync(document.id)
-    window.location.assign(url)
-  }
-
   return (
-    <Attachment className="w-full">
-      <AttachmentMedia>
-        <FileCheck2Icon aria-hidden="true" />
-      </AttachmentMedia>
-      <AttachmentContent>
-        <AttachmentTitle>{document.name}</AttachmentTitle>
-        <AttachmentDescription>
-          {documentTypeLabel(document.type)} ·{' '}
-          {formatBytes(document.size_bytes)}
-        </AttachmentDescription>
-      </AttachmentContent>
-      <AttachmentActions>
-        <AttachmentAction
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={download.isPending}
-          aria-label={`Descargar ${document.name}`}
-          onClick={() => void openDownload()}
-        >
-          {download.isPending ? (
-            <LoaderCircleIcon
-              data-icon="inline-start"
-              className="animate-spin"
-            />
+    <>
+      <Attachment className="w-full">
+        <AttachmentMedia>
+          <FileCheck2Icon aria-hidden="true" />
+        </AttachmentMedia>
+        <DossierAttachmentText document={document} />
+        <AttachmentActions>
+          {mimeType ? (
+            <AttachmentAction
+              ref={previewTrigger}
+              type="button"
+              size="sm"
+              variant="outline"
+              aria-haspopup="dialog"
+              aria-label={`Ver ${label}: ${document.name}`}
+              aria-describedby={ownerLabelId}
+              onClick={() =>
+                setPreview({
+                  kind: 'stored',
+                  id: document.id,
+                  name: document.name,
+                  mimeType,
+                })
+              }
+            >
+              <EyeIcon data-icon="inline-start" />
+              Ver documento
+            </AttachmentAction>
           ) : (
-            <DownloadIcon data-icon="inline-start" />
+            <AttachmentAction
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={download.isPending}
+              aria-label={`Descargar ${label}: ${document.name}`}
+              aria-describedby={ownerLabelId}
+              onClick={() => download.mutate(document.id)}
+            >
+              {download.isPending ? (
+                <LoaderCircleIcon
+                  data-icon="inline-start"
+                  className="animate-spin"
+                />
+              ) : (
+                <DownloadIcon data-icon="inline-start" />
+              )}
+              Descargar
+            </AttachmentAction>
           )}
-          Descargar
-        </AttachmentAction>
-      </AttachmentActions>
-    </Attachment>
+        </AttachmentActions>
+      </Attachment>
+      {preview ? (
+        <DocumentPreviewDialog
+          source={preview}
+          title={label}
+          contextLabel={ownerLabel}
+          returnFocus={previewTrigger}
+          onClose={() => setPreview(null)}
+        />
+      ) : null}
+    </>
   )
 }
 
@@ -680,11 +1043,16 @@ function RequirementStatusBadge({ status }: { status: Requirement['status'] }) {
   )
 }
 
-function readyDocuments(dossier: RegistrationDossier): DossierDocument[] {
+function readyDocuments(
+  dossier: RegistrationDossier,
+  memberIds?: number[] | null,
+): DossierDocument[] {
   const documents = [
     ...dossier.application_documents,
     ...dossier.registration_documents,
-    ...dossier.members.flatMap((member) => member.documents),
+    ...dossier.members
+      .filter((member) => memberIds == null || memberIds.includes(member.id))
+      .flatMap((member) => member.documents),
   ]
 
   return [
@@ -694,11 +1062,11 @@ function readyDocuments(dossier: RegistrationDossier): DossierDocument[] {
     .sort((left, right) => left.name.localeCompare(right.name, 'es-MX'))
 }
 
-function territoryLabel(dossier: RegistrationDossier): string {
+function territoryLabel(dossier: RegistrationDossier): string | null {
   if (dossier.territory.district) {
     const district = dossier.territory.district
     return [
-      `Distrito Electoral Local ${district.roman_numeral ?? district.number}`,
+      `Distrito ${district.roman_numeral ?? district.number}`,
       district.head_name,
     ]
       .filter(Boolean)
@@ -707,7 +1075,7 @@ function territoryLabel(dossier: RegistrationDossier): string {
   if (dossier.territory.municipality) {
     return `Municipio de ${dossier.territory.municipality.name}`
   }
-  return 'Ámbito estatal'
+  return null
 }
 
 function timelineIcon(type: string) {
@@ -730,25 +1098,6 @@ function legalBasisLabel(basis: Record<string, unknown>): string {
   return parts.length > 0
     ? parts.join(' · ')
     : 'Fundamento registrado por el IEPC.'
-}
-
-function documentTypeLabel(type: string): string {
-  const labels: Record<string, string> = {
-    other: 'Documentación complementaria',
-    birth_certificate: 'Acta de nacimiento',
-    voter_credential: 'Credencial para votar',
-    residence_evidence: 'Constancia de residencia',
-    statutory_selection_certificate: 'Constancia de selección estatutaria',
-    rnoa_certificate: 'Certificado de no inscripción en el RNOA',
-    ine_snr_application: 'Solicitud del SNR del INE',
-    ballot_photo: 'Fotografía digital',
-  }
-  return (
-    labels[type] ??
-    type
-      .replaceAll('_', ' ')
-      .replace(/^./, (letter) => letter.toLocaleUpperCase('es-MX'))
-  )
 }
 
 function formatBytes(bytes: number): string {

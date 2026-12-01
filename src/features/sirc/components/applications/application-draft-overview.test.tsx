@@ -1,0 +1,220 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it, vi } from 'vitest'
+import type * as ReactRouter from '@tanstack/react-router'
+
+import { sircQueryKeys } from '#/features/sirc/api/context.api'
+import { applicationDraftSchema } from '#/features/sirc/schemas/application.schemas'
+import { sircContextResponseSchema } from '#/features/sirc/schemas/context.schemas'
+import { ApplicationDraftOverview } from './application-draft-overview'
+
+vi.mock('#/env', () => ({
+  env: {
+    VITE_API_URL: 'http://127.0.0.1:8000',
+    VITE_XSRF_COOKIE_NAME: 'XSRF-TOKEN',
+  },
+}))
+
+vi.mock('@tanstack/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof ReactRouter>()),
+  Link: ({
+    to,
+    params,
+    preload: _preload,
+    ...props
+  }: React.ComponentProps<'a'> & {
+    to: string
+    params?: Record<string, string>
+    preload?: string
+  }) => (
+    <a
+      {...props}
+      href={to.replace(/\$(\w+)/g, (_, key) => params?.[String(key)] ?? '')}
+    />
+  ),
+}))
+
+const context = sircContextResponseSchema.parse({
+  success: true,
+  data: {
+    assignments: [],
+    processes: [
+      {
+        id: 1,
+        code: 'PEL',
+        name: 'Proceso de prueba',
+        status: 'open',
+        timezone: 'America/Mexico_City',
+        election_date: '2027-06-06',
+        registration_opens_at: '2027-03-17',
+        registration_closes_at: '2027-03-30',
+        political_parties: [{ id: 1, name: 'SOMOS', acronym: 'SOMOS' }],
+        independent_applicants: [],
+        districts: [
+          {
+            id: 1,
+            number: 1,
+            roman_numeral: 'I',
+            name: 'Distrito I',
+            head_name: 'Durango',
+            status: 'active',
+          },
+        ],
+      },
+    ],
+  },
+}).data
+
+function page(
+  status: 'draft' | 'under_review',
+  folio?: string,
+  substitution = false,
+  options: {
+    shared?: boolean
+    manage?: boolean
+    readOnly?: boolean
+    individual?: boolean
+  } = {},
+) {
+  const application = applicationDraftSchema.parse({
+    id: 42,
+    electoral_process_id: 1,
+    political_party_id: 1,
+    alliance_id: options.shared ? 9 : null,
+    independent_applicant_id: null,
+    channel: 'online',
+    status,
+    folio,
+    lock_version: 1,
+    created_by_user_id: 1,
+    created_at: '2027-03-17T09:00:00Z',
+    updated_at: '2027-03-17T09:00:00Z',
+    documents: [],
+    registrations: [
+      {
+        id: 81,
+        electoral_contest_id: 1,
+        registration_modality: 'legislative_district_formula',
+        office_type: 'local_deputy',
+        election_principle: 'majority_relative',
+        scope_type: 'district',
+        electoral_district_id: 1,
+        municipality_id: null,
+        competent_authority_type: 'general_council',
+        competent_municipality_id: null,
+        alliance_id: null,
+        sponsoring_party_id: 1,
+        list_position: null,
+        status,
+        registration_type: substitution ? 'substitution' : 'ordinary',
+        substitution_target_role: options.individual ? 'substitute' : null,
+        supersedes: substitution
+          ? { id: 23, registration_application_id: 17 }
+          : null,
+        contest: {
+          id: 1,
+          code: 'DIP',
+          name: 'Diputaciones',
+          type: 'legislative',
+        },
+        sponsoring_party: null,
+        alliance: null,
+        documents: [],
+        members: [],
+      },
+    ],
+  })
+  const queryClient = new QueryClient()
+  queryClient.setQueryData(sircQueryKeys.applicationCompliance(42), {
+    capture: {
+      captured_people: 0,
+      expected_people: 2,
+      by_sex: { female: 0, male: 0, non_binary: 0, pending: 2 },
+    },
+    parity: [],
+    affirmative_actions: [],
+    indigenous_requirement: {
+      status: 'not_required',
+      message: 'Sin declaraciones',
+    },
+  })
+  return renderToStaticMarkup(
+    <QueryClientProvider client={queryClient}>
+      <ApplicationDraftOverview
+        application={application}
+        user={{
+          roles: [],
+          permissions: [
+            'sirc-access',
+            ...(options.readOnly ? [] : ['sirc-candidacy-edit']),
+            ...(options.manage ? ['sirc-process-manage'] : []),
+          ],
+        }}
+        context={
+          substitution
+            ? {
+                ...context,
+                processes: context.processes.map((process) => ({
+                  ...process,
+                  status: 'closed',
+                })),
+              }
+            : context
+        }
+      />
+    </QueryClientProvider>,
+  )
+}
+
+describe('vista de solicitudes', () => {
+  it('muestra el avance, las pestañas y la acción de presentación en el borrador', () => {
+    const html = page('draft')
+    expect(html).toContain('0 de 2 integrantes capturados')
+    expect(html).toContain('role="tablist"')
+    expect(html).toContain('Cumplimiento')
+    expect(html).toContain('Presentar solicitud')
+    expect(html).not.toContain('Consultar acuse')
+    expect(html).toContain(
+      'aria-label="Acciones del registro: Distrito I, Durango"',
+    )
+  })
+
+  it('ofrece el acuse y el expediente de una solicitud en revisión, sin captura', () => {
+    const html = page('under_review', 'SIRC-42')
+    expect(html).toContain('Consultar acuse')
+    expect(html).toContain('href="/solicitudes/42/candidaturas/81"')
+    expect(html).toContain('Ver expediente')
+    expect(html).not.toContain('Presentar solicitud')
+    expect(html).not.toContain('>Capturar<')
+    expect(html).not.toContain('Acciones del registro:')
+  })
+
+  it('permite preparar y presentar una sustitución después del registro inicial', () => {
+    const html = page('draft', undefined, true)
+    expect(html).toContain('Presentar solicitud')
+    expect(html).toContain('href="/solicitudes/17/candidaturas/23"')
+    expect(html).not.toContain('Captura no disponible')
+  })
+
+  it('no ofrece la presentación ordinaria por persona con el registro cerrado', () => {
+    const html = page('draft', undefined, true, { individual: true })
+    expect(html).not.toContain('Presentar solicitud')
+    expect(html).not.toContain('>Capturar<')
+    expect(html).toContain('Captura no disponible')
+  })
+
+  it('reserva retirar fórmulas compartidas para quien administra el proceso', () => {
+    expect(page('draft', undefined, false, { shared: true })).not.toContain(
+      'Acciones del registro:',
+    )
+    expect(
+      page('draft', undefined, false, { shared: true, manage: true }),
+    ).toContain('Acciones del registro: Distrito I, Durango')
+  })
+
+  it('no ofrece quitar un registro a quien sólo puede consultar el borrador', () => {
+    expect(page('draft', undefined, false, { readOnly: true })).not.toContain(
+      'Acciones del registro:',
+    )
+  })
+})

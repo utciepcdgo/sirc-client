@@ -45,7 +45,7 @@ export function ApplicationMemberDocumentsForm({
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
       <form
-        className="mx-auto flex max-w-3xl flex-col gap-6"
+        className="mx-auto flex w-full max-w-5xl min-w-0 flex-col gap-6 @container/documents"
         onSubmit={(event) => {
           event.preventDefault()
           onClose()
@@ -55,10 +55,11 @@ export function ApplicationMemberDocumentsForm({
 
         {requirementsQuery.isPending ? <DocumentRequirementsSkeleton /> : null}
 
-        {registrationContract && registrationContract.requirements.length > 0 ? (
+        {registrationContract &&
+        registrationContract.requirements.length > 0 ? (
           <DocumentRequirementGroup
-            legend="Documentación de la candidatura"
-            description="Documentos de la fórmula o candidatura completa. Requieren una sola carga."
+            legend="Documentos de la candidatura"
+            description="Se cargan una sola vez por candidatura."
             requirements={registrationContract.requirements}
             documents={registration.documents}
             applicationId={application.id}
@@ -69,8 +70,8 @@ export function ApplicationMemberDocumentsForm({
 
         {memberContract ? (
           <DocumentRequirementGroup
-            legend={`Documentación de la candidatura ${roleLabel(member.role).toLowerCase()}`}
-            description="Documentos exclusivos de la persona registrada."
+            legend="Documentos personales"
+            description={member.person?.full_name ?? roleLabel(member.role)}
             requirements={memberContract.requirements}
             documents={member.documents}
             applicationId={application.id}
@@ -102,10 +103,10 @@ function DocumentRequirementGroup({
   applicationId: number
 }) {
   return (
-    <FieldSet>
+    <FieldSet className="min-w-0">
       <FieldLegend>{legend}</FieldLegend>
       <FieldDescription>{description}</FieldDescription>
-      <FieldGroup>
+      <FieldGroup className="grid grid-cols-1 items-start gap-4 @2xl/documents:grid-cols-2 [&>:only-child]:col-span-full">
         {requirements.map((requirement) => (
           <ApplicationDocumentUploader
             key={`${requirement.owner_type}-${requirement.owner_id}-${requirement.type}`}
@@ -131,9 +132,10 @@ function DocumentRequirementsSkeleton() {
   return (
     <div className="flex flex-col gap-3" aria-label="Cargando documentos">
       <Skeleton className="h-5 w-48" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
-      <Skeleton className="h-24 w-full" />
+      <div className="grid grid-cols-1 gap-4 @2xl/documents:grid-cols-2">
+        <Skeleton className="h-24 w-full" />
+        <Skeleton className="h-24 w-full" />
+      </div>
     </div>
   )
 }

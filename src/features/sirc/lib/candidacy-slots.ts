@@ -267,6 +267,23 @@ export function officeLabel(value: string): string {
   return labels[value] ?? value
 }
 
+export function candidacyContextLabel(
+  officeType: string,
+  principle: string,
+  hasDistrict: boolean,
+  listPosition: number | null,
+): string | undefined {
+  if (principle === 'proportional_representation') {
+    const position = listPosition ? `, posición ${listPosition}` : ''
+    const list = `Representación proporcional${position}`
+    return officeType === 'local_deputy' ? list : `${officeLabel(officeType)} · ${list}`
+  }
+
+  return hasDistrict && officeType === 'local_deputy'
+    ? undefined
+    : officeLabel(officeType)
+}
+
 export function roleLabel(value: string): string {
   return value === 'primary' ? 'Propietario' : 'Suplente'
 }
@@ -277,7 +294,9 @@ export function registrationRoleAccess(
   process: SircProcess,
 ): RegistrationRoleAccess[] {
   const requiredRoles: Array<SircNominationAssignment['member_role']> =
-    registration.registration_modality === 'gubernatorial_candidacy'
+    registration.substitution_target_role
+      ? [registration.substitution_target_role]
+      : registration.registration_modality === 'gubernatorial_candidacy'
       ? ['primary']
       : ['primary', 'substitute']
   const assignments = process.nomination_assignments.filter(

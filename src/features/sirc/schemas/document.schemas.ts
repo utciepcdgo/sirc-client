@@ -15,7 +15,19 @@ export const documentUploadResponseSchema = z.object({
     upload: z.object({
       method: z.literal('PUT'),
       url: z.url(),
-      headers: z.record(z.string(), z.string()),
+      headers: z
+        .record(z.string(), z.union([z.string(), z.array(z.string())]))
+        .transform((headers) =>
+          Object.fromEntries(
+            Object.entries(headers)
+              // The browser sets Host from the signed URL; scripts cannot set it.
+              .filter(([name]) => name.toLowerCase() !== 'host')
+              .map(([name, value]) => [
+                name,
+                Array.isArray(value) ? value.join(', ') : value,
+              ]),
+          ),
+        ),
     }),
     expires_in_minutes: z.number().int().positive(),
     max_bytes: z.number().int().positive(),

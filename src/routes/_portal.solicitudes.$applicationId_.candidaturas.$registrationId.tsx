@@ -5,7 +5,7 @@ import { registrationDossierQueryOptions } from '#/features/sirc/api/dossiers.ap
 import { RegistrationDossierPage } from '#/features/sirc/components/dossiers/registration-dossier-page'
 
 export const Route = createFileRoute(
-  '/_portal/solicitudes/$applicationId/candidaturas/$registrationId',
+  '/_portal/solicitudes/$applicationId_/candidaturas/$registrationId',
 )({
   loader: async ({ context, params }) => {
     const applicationId = Number(params.applicationId)

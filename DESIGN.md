@@ -268,6 +268,9 @@ que en `sii-client`; no se personaliza.
 ### Do:
 
 - **Do** priorizar estado, plazo y acción sobre explicación.
+- **Do** mostrar el contexto compartido una sola vez. En listas y formularios,
+  repetir el sujeto, la elección o el principio solo si distingue registros o
+  cambia el alcance de una acción.
 - **Do** usar el color de forma funcional (peligro, acento) y siempre redundante.
 - **Do** usar espacio, peso y reglas para construir jerarquía.
 - **Do** mantener estados completos de hover, foco, activo, deshabilitado y carga.
