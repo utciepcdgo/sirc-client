@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Turnstile } from '@marsidev/react-turnstile'
 import { useForm } from '@tanstack/react-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
+import type { TurnstileInstance } from '@marsidev/react-turnstile'
 
 import { Button } from '#/components/ui/button'
 import { Card, CardContent } from '#/components/ui/card'
@@ -9,20 +11,57 @@ import { Checkbox } from '#/components/ui/checkbox'
 import {
   Field,
   FieldContent,
+  FieldDescription,
   FieldError,
   FieldGroup,
   FieldLabel,
 } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import { Spinner } from '#/components/ui/spinner'
+import { env } from '#/env'
 import { authMeQueryOptions, login } from '#/features/auth/api/auth.api'
-import { loginPayloadSchema } from '#/features/auth/schemas/auth.schemas'
+import {
+  loginPayloadSchema,
+  prepareLoginPayload,
+} from '#/features/auth/schemas/auth.schemas'
+import { ApiError } from '#/features/sirc/api/client'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
 
 export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [requestError, setRequestError] = useState<unknown>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [widgetLoaded, setWidgetLoaded] = useState(false)
+  const [verificationError, setVerificationError] = useState<Error | null>(null)
+  const turnstile = useRef<TurnstileInstance>(null)
+  const siteKey = env.VITE_TURNSTILE_SITE_KEY
+  const verificationRequired = import.meta.env.PROD || Boolean(siteKey)
+  const verificationNotConfigured = verificationRequired && !siteKey
+
+  useEffect(() => {
+    if (!siteKey || widgetLoaded) return
+
+    const timeout = window.setTimeout(() => {
+      setVerificationError(
+        new Error(
+          'No se pudo cargar la verificación. Revisa tu conexión y recarga la página.',
+        ),
+      )
+    }, 20_000)
+
+    return () => window.clearTimeout(timeout)
+  }, [siteKey, widgetLoaded])
+
+  function resetVerification() {
+    setTurnstileToken(null)
+    turnstile.current?.reset()
+  }
+
+  function reportVerificationProblem(message: string) {
+    setTurnstileToken(null)
+    setVerificationError(new Error(message))
+  }
 
   const form = useForm({
     defaultValues: {
@@ -34,7 +73,13 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
       setRequestError(null)
 
       try {
-        const payload = loginPayloadSchema.parse(value)
+        const payload = prepareLoginPayload(value, {
+          required: verificationRequired,
+          token: turnstileToken,
+        })
+        if (!payload) return
+
+        setTurnstileToken(null)
         const response = await login(payload)
 
         if (response.requires_two_factor) {
@@ -50,7 +95,15 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
         })
         await navigate({ to: redirectTo })
       } catch (error) {
-        setRequestError(error)
+        resetVerification()
+        setRequestError(
+          error instanceof ApiError &&
+            Object.hasOwn(error.validationErrors, 'cf_turnstile_response')
+            ? new Error(
+                'La verificación de seguridad no fue aceptada. Intenta iniciar sesión de nuevo.',
+              )
+            : error,
+        )
       }
     },
   })
@@ -77,7 +130,16 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
             }}
           >
             <FieldGroup>
-              <ApiErrorAlert error={requestError} />
+              <ApiErrorAlert
+                error={
+                  verificationNotConfigured
+                    ? new Error(
+                        'La verificación de seguridad no está disponible. Contacta al soporte del SIRC.',
+                      )
+                    : requestError
+                }
+                title="No se pudo iniciar sesión"
+              />
 
               <form.Field
                 name="email"
@@ -163,6 +225,53 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                   </Field>
                 )}
               </form.Field>
+
+              {siteKey ? (
+                <Field>
+                  <Turnstile
+                    ref={turnstile}
+                    siteKey={siteKey}
+                    options={{
+                      action: 'login',
+                      appearance: 'interaction-only',
+                      language: 'es',
+                      responseField: false,
+                      size: 'compact',
+                    }}
+                    onWidgetLoad={() => {
+                      setWidgetLoaded(true)
+                      setVerificationError(null)
+                    }}
+                    onSuccess={(token) => {
+                      setTurnstileToken(token)
+                      setVerificationError(null)
+                    }}
+                    onExpire={() => setTurnstileToken(null)}
+                    onError={() =>
+                      reportVerificationProblem(
+                        'No se pudo completar la verificación. Si el problema persiste, recarga la página.',
+                      )
+                    }
+                    onUnsupported={() =>
+                      reportVerificationProblem(
+                        'Este navegador no admite la verificación. Intenta desde otro navegador.',
+                      )
+                    }
+                  />
+                  {verificationError ? (
+                    <ApiErrorAlert
+                      error={verificationError}
+                      title="Verificación de seguridad"
+                    />
+                  ) : (
+                    <FieldDescription role="status">
+                      {turnstileToken
+                        ? 'Verificación completada.'
+                        : 'Verificando el acceso…'}
+                    </FieldDescription>
+                  )}
+                </Field>
+              ) : null}
             </FieldGroup>
           </form>
 
@@ -173,7 +282,9 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 form="login-form"
                 type="submit"
                 size="lg"
-                disabled={isSubmitting}
+                disabled={
+                  isSubmitting || (verificationRequired && !turnstileToken)
+                }
               >
                 {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
                 {isSubmitting ? 'Iniciando sesión…' : 'Iniciar sesión'}

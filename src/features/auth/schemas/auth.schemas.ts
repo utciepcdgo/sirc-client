@@ -25,7 +25,25 @@ export const loginPayloadSchema = z.object({
   email: z.string().trim().email('Escribe un correo electrónico válido.'),
   password: z.string().min(1, 'Escribe tu contraseña.'),
   remember: z.boolean(),
+  cf_turnstile_response: z.string().min(1).max(2048).optional(),
 })
+
+export function prepareLoginPayload(
+  credentials: Omit<
+    z.input<typeof loginPayloadSchema>,
+    'cf_turnstile_response'
+  >,
+  verification: { required: boolean; token: string | null },
+) {
+  if (verification.required && !verification.token) return null
+
+  return loginPayloadSchema.parse({
+    ...credentials,
+    ...(verification.token
+      ? { cf_turnstile_response: verification.token }
+      : {}),
+  })
+}
 
 export const loginResponseSchema = z
   .object({

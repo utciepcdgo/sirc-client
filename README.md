@@ -106,11 +106,16 @@ VITE_APP_URL=https://sirc.example.org
 VITE_API_URL=https://api.example.org
 VITE_APP_TITLE=SIRC
 VITE_XSRF_COOKIE_NAME=SIRC-XSRF-TOKEN
+VITE_TURNSTILE_SITE_KEY=clave_publica_del_widget
 ```
 
 `VITE_APP_URL` es el origen público HTTPS, sin puerto interno.
 `VITE_API_URL` apunta a `sii_api` sin el sufijo `/api`.
 `VITE_XSRF_COOKIE_NAME` debe coincidir con `SIRC_XSRF_COOKIE` de la API.
+`VITE_TURNSTILE_SITE_KEY` es obligatoria para iniciar sesión en producción.
+Usa la clave pública de un widget autorizado para el dominio del SIRC y
+validado por la API. La clave secreta permanece en `sii_api`.
+Si cambias la clave pública, recompila el portal.
 No incluyas secretos en variables `VITE_*` ni en el paquete de despliegue.
 
 ```bash
