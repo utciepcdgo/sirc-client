@@ -35,8 +35,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
   const [widgetLoaded, setWidgetLoaded] = useState(false)
   const [verificationError, setVerificationError] = useState<Error | null>(null)
   const turnstile = useRef<TurnstileInstance>(null)
-  const siteKey = env.VITE_TURNSTILE_SITE_KEY
-  const verificationRequired = import.meta.env.PROD || Boolean(siteKey)
+  const verificationRequired =
+    env.VITE_TURNSTILE_ENABLED ??
+    (import.meta.env.PROD || Boolean(env.VITE_TURNSTILE_SITE_KEY))
+  const siteKey = verificationRequired ? env.VITE_TURNSTILE_SITE_KEY : undefined
   const verificationNotConfigured = verificationRequired && !siteKey
 
   useEffect(() => {

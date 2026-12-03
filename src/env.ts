@@ -15,6 +15,10 @@ export const env = createEnv({
     VITE_APP_URL: z.string().url(),
     VITE_APP_TITLE: z.string().min(1),
     VITE_XSRF_COOKIE_NAME: z.string().min(1),
+    VITE_TURNSTILE_ENABLED: z
+      .enum(['true', 'false'])
+      .transform((value) => value === 'true')
+      .optional(),
     VITE_TURNSTILE_SITE_KEY: z.string().trim().min(1).optional(),
   },
 

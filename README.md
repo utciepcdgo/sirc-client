@@ -106,16 +106,19 @@ VITE_APP_URL=https://sirc.example.org
 VITE_API_URL=https://api.example.org
 VITE_APP_TITLE=SIRC
 VITE_XSRF_COOKIE_NAME=SIRC-XSRF-TOKEN
+VITE_TURNSTILE_ENABLED=true
 VITE_TURNSTILE_SITE_KEY=clave_publica_del_widget
 ```
 
 `VITE_APP_URL` es el origen público HTTPS, sin puerto interno.
 `VITE_API_URL` apunta a `sii_api` sin el sufijo `/api`.
 `VITE_XSRF_COOKIE_NAME` debe coincidir con `SIRC_XSRF_COOKIE` de la API.
-`VITE_TURNSTILE_SITE_KEY` es obligatoria para iniciar sesión en producción.
+`VITE_TURNSTILE_SITE_KEY` es obligatoria si Turnstile está habilitado.
 Usa la clave pública de un widget autorizado para el dominio del SIRC y
 validado por la API. La clave secreta permanece en `sii_api`.
-Si cambias la clave pública, recompila el portal.
+Si no defines `VITE_TURNSTILE_ENABLED`, se exige la verificación en producción
+o cuando hay una clave pública configurada. Recompila después de cambiar
+la clave o el interruptor.
 No incluyas secretos en variables `VITE_*` ni en el paquete de despliegue.
 
 ```bash
@@ -147,6 +150,16 @@ inicio de sesión, CSRF y la carga y consulta privada de documentos. En beta,
 usa cuentas de prueba y una API y almacenamiento aislados.
 
 For host-specific presets (Vercel, Netlify, Cloudflare, AWS Lambda, etc.) and tuning, see https://v3.nitro.build/deploy.
+
+### Demo sin Turnstile
+
+Usa una instancia de la API con datos y cuentas de prueba, separada del SII.
+En el entorno de esa API configura `TURNSTILE_ENABLED=false`. En el entorno
+del cliente de demo, configura `VITE_TURNSTILE_ENABLED=false` y apunta
+`VITE_API_URL` a esa instancia antes de recompilar y reiniciar el servicio.
+El interruptor del cliente no cambia la validación de la API. No desactives
+`TURNSTILE_ENABLED` en la API compartida: también quitaría la verificación
+del inicio de sesión del SII.
 
 ## Shadcn
 
