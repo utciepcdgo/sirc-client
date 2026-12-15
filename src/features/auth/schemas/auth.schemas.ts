@@ -22,8 +22,8 @@ export const meResponseSchema = z.object({
 })
 
 export const loginPayloadSchema = z.object({
-  email: z.string().trim().email('Escribe un correo electrónico válido.'),
-  password: z.string().min(1, 'Escribe tu contraseña.'),
+  email: z.string().trim().email('El correo electrónico no es válido.'),
+  password: z.string().min(1, 'Falta la contraseña.'),
   remember: z.boolean(),
   cf_turnstile_response: z.string().min(1).max(2048).optional(),
 })
@@ -62,7 +62,7 @@ export const twoFactorPayloadSchema = z.object({
   code: z
     .string()
     .trim()
-    .min(6, 'Escribe el código de autenticación.')
+    .min(6, 'El código de autenticación debe tener al menos 6 caracteres.')
     .max(32, 'El código no tiene un formato válido.'),
 })
 

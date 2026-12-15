@@ -122,10 +122,9 @@ function DashboardPage() {
               <EmptyMedia variant="icon">
                 <CalendarClockIcon />
               </EmptyMedia>
-              <EmptyTitle>No hay un proceso disponible</EmptyTitle>
+              <EmptyTitle>Sin procesos electorales disponibles</EmptyTitle>
               <EmptyDescription>
-                Tu cuenta no tiene procesos electorales dentro de su alcance
-                actual.
+                La cuenta no tiene acceso a ningún proceso electoral.
               </EmptyDescription>
             </EmptyHeader>
           </Empty>

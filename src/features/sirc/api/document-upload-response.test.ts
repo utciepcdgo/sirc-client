@@ -116,7 +116,7 @@ describe('document upload contract', () => {
         type: document.type,
         file: new File(['abc'], 'constancia.pdf', { type: 'application/pdf' }),
       }),
-    ).rejects.toThrow('El almacenamiento no aceptó el archivo.')
+    ).rejects.toThrow('El servidor no aceptó la carga.')
     expect(request).toHaveBeenCalledOnce()
   })
 })

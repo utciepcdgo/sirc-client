@@ -47,7 +47,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
     const timeout = window.setTimeout(() => {
       setVerificationError(
         new Error(
-          'No se pudo cargar la verificación. Revisa tu conexión y recarga la página.',
+          'No se pudo cargar la verificación. Para reintentar, hace falta comprobar la conexión y recargar la página.',
         ),
       )
     }, 20_000)
@@ -102,7 +102,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
           error instanceof ApiError &&
             Object.hasOwn(error.validationErrors, 'cf_turnstile_response')
             ? new Error(
-                'La verificación de seguridad no fue aceptada. Intenta iniciar sesión de nuevo.',
+                'La verificación de seguridad no se aceptó. Es necesario volver a iniciar sesión.',
               )
             : error,
         )
@@ -116,10 +116,10 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
         <div className="flex flex-col gap-6 p-6 md:p-8">
           <div className="flex flex-col gap-1 text-center">
             <h1 className="text-lg font-semibold text-balance">
-              Inicia sesión
+              Iniciar sesión
             </h1>
             <p className="text-sm text-muted-foreground">
-              Accede con tu cuenta institucional.
+              Acceso con cuenta institucional.
             </p>
           </div>
 
@@ -136,7 +136,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 error={
                   verificationNotConfigured
                     ? new Error(
-                        'La verificación de seguridad no está disponible. Contacta al soporte del SIRC.',
+                        'La verificación de seguridad no está disponible. Soporte del SIRC puede atender este error.',
                       )
                     : requestError
                 }
@@ -184,7 +184,7 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                 name="password"
                 validators={{
                   onBlur: ({ value }) =>
-                    value ? undefined : 'Escribe tu contraseña.',
+                    value ? undefined : 'Falta la contraseña.',
                 }}
               >
                 {(field) => (
@@ -251,12 +251,12 @@ export function LoginForm({ redirectTo }: { redirectTo: string }) {
                     onExpire={() => setTurnstileToken(null)}
                     onError={() =>
                       reportVerificationProblem(
-                        'No se pudo completar la verificación. Si el problema persiste, recarga la página.',
+                        'No se pudo completar la verificación. Recargar la página permite reintentar.',
                       )
                     }
                     onUnsupported={() =>
                       reportVerificationProblem(
-                        'Este navegador no admite la verificación. Intenta desde otro navegador.',
+                        'Este navegador no admite la verificación. Se necesita otro navegador.',
                       )
                     }
                   />

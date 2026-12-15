@@ -13,6 +13,7 @@ import {
 import { Link, useNavigate } from '@tanstack/react-router'
 
 import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
+import { MoveDraftToTrashButton } from '#/features/sirc/components/applications/application-trash'
 import { commonRegistrationActor, registrationActor } from '#/features/sirc/lib/registration-actor'
 import type { RegistrationActor } from '#/features/sirc/lib/registration-actor'
 import { Button } from '#/components/ui/button'
@@ -44,11 +45,15 @@ export function ApplicationTable({
   context,
   hasActiveFilters,
   mayCreate,
+  mayTrash,
+  onDraftMoved,
 }: {
   applications: RegistrationApplication[]
   context: SircContext
   hasActiveFilters: boolean
   mayCreate: boolean
+  mayTrash: (application: RegistrationApplication) => boolean
+  onDraftMoved: () => void
 }) {
   const navigate = useNavigate()
   const commonActor = commonRegistrationActor(applications, context.processes)
@@ -125,13 +130,16 @@ export function ApplicationTable({
     }),
     columnHelper.display({
       id: 'open',
-      header: () => <span className="sr-only">Abrir</span>,
-      cell: () => (
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="size-4 text-muted-foreground"
-        />
-      ),
+      header: () => <span className="sr-only">Acciones</span>,
+      cell: ({ row }) =>
+        mayTrash(row.original) ? (
+          <MoveDraftToTrashButton draftId={row.original.id} onMoved={onDraftMoved} />
+        ) : (
+          <ChevronRightIcon
+            aria-hidden="true"
+            className="size-4 text-muted-foreground"
+          />
+        ),
     }),
   ]
 
@@ -154,7 +162,7 @@ export function ApplicationTable({
           </EmptyTitle>
           <EmptyDescription>
             {hasActiveFilters
-              ? 'Ninguna solicitud coincide con los filtros seleccionados.'
+              ? 'Ninguna solicitud coincide con los filtros.'
               : 'No hay solicitudes disponibles para esta cuenta.'}
           </EmptyDescription>
         </EmptyHeader>
@@ -205,7 +213,11 @@ export function ApplicationTable({
               key={row.id}
               className="group relative cursor-pointer focus-within:bg-muted/50 focus-within:ring-2 focus-within:ring-inset focus-within:ring-ring"
               onClick={(event) => {
-                if (isInteractiveElement(event.target)) return
+                if (
+                  !(event.target instanceof Node) ||
+                  !event.currentTarget.contains(event.target) ||
+                  isInteractiveElement(event.target)
+                ) return
                 void navigate({
                   to: '/solicitudes/$applicationId',
                   params: { applicationId: String(row.original.id) },

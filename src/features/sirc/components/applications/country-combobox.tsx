@@ -48,7 +48,7 @@ export function CountryCombobox({
         disabled={loading}
       />
       <ComboboxContent>
-        <ComboboxEmpty>No se encontraron países.</ComboboxEmpty>
+        <ComboboxEmpty>No hay países que coincidan con la búsqueda.</ComboboxEmpty>
         <ComboboxList>
           {(country: Country) => (
             <ComboboxItem key={country.id} value={country}>

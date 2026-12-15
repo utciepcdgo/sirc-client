@@ -161,6 +161,7 @@ export const registrationDossierSchema = z.object({
       'independent_candidacy',
     ]),
     name: z.string(),
+    emblem_url: z.string().nullable().optional(),
   }),
   political_party: z
     .object({

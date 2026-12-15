@@ -62,8 +62,8 @@ export async function uploadApplicationDocument({
   if (!uploaded) {
     throw new Error(
       onProgress
-        ? 'No se pudo subir el archivo. Revisa la conexión y vuelve a intentar la carga.'
-        : 'El almacenamiento no aceptó el archivo. Verifica tu conexión e intenta nuevamente.',
+        ? 'La carga no se completó. Conviene comprobar la conexión antes de reintentar.'
+        : 'El servidor no aceptó la carga. Conviene comprobar la conexión antes de reintentar.',
     )
   }
 

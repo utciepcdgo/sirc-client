@@ -154,7 +154,7 @@ export function ApplicationDocumentUploader({
 
   const attachmentDescription = mutation.isPending
     ? progress?.phase === 'confirming'
-      ? 'Confirmando la recepción…'
+      ? 'Confirmando la carga…'
       : progress?.phase === 'uploading'
         ? `Cargando archivo · ${progress.percentage} %`
         : 'Cargando archivo…'
@@ -188,7 +188,7 @@ export function ApplicationDocumentUploader({
     }
     if (selected.size > maxBytes) {
       setFile(null)
-      setLocalError(`El archivo supera el máximo de ${formatBytes(maxBytes)}.`)
+      setLocalError(`El archivo supera el límite de ${formatBytes(maxBytes)}.`)
       return
     }
     const extension = selected.name.split('.').pop()?.toLowerCase() ?? ''
@@ -415,8 +415,8 @@ export function ApplicationDocumentUploader({
           >
             {replacing ? (
               <FieldDescription id={replacementNoticeId}>
-                El archivo actual se conservará hasta que se confirme la carga
-                del nuevo.
+                El archivo actual se conserva hasta que termine la carga del
+                nuevo.
               </FieldDescription>
             ) : null}
             {canPickFile ? (

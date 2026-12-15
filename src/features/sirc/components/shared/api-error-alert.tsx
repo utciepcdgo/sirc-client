@@ -5,7 +5,7 @@ import { ApiError } from '#/features/sirc/api/client'
 
 export function ApiErrorAlert({
   error,
-  title = 'No fue posible completar la operación',
+  title = 'No se pudo completar la acción',
 }: {
   error: unknown
   title?: string
@@ -18,7 +18,7 @@ export function ApiErrorAlert({
       : new ApiError(
           error instanceof Error
             ? error.message
-            : 'Ocurrió un error inesperado. Intenta nuevamente.',
+            : 'Error inesperado. La acción se puede intentar de nuevo.',
           { status: 0 },
         )
 

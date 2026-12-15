@@ -108,14 +108,14 @@ export async function ensureCsrfCookie({
 
   if (!response.ok && response.status !== 204) {
     throw new ApiError(
-      'No fue posible inicializar la sesión segura con el servidor.',
+      'No se pudo preparar una sesión segura.',
       { status: response.status },
     )
   }
 
   if (!getCookieValue(XSRF_COOKIE_NAME)) {
     throw new ApiError(
-      'El navegador no aceptó la cookie de protección CSRF del servidor.',
+      'El navegador no guardó la cookie de seguridad necesaria para continuar.',
       {
         status: 0,
         code: 'CSRF_COOKIE_MISSING',

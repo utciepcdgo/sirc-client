@@ -48,6 +48,54 @@ const process = sircProcessSchema.parse({
 })
 
 describe('registration actor emblems', () => {
+  const common = {
+    id: 5,
+    name: 'Candidatura de prueba',
+    acronym: 'CP',
+    type: 'common_candidacy' as const,
+    emblem_url: 'https://api.example/storage/convenio.png',
+  }
+  const commonApplication = {
+    electoral_process_id: 1,
+    political_party_id: null,
+    alliance_id: 5,
+    independent_applicant_id: null,
+  }
+
+  it('identifica la candidatura común en el selector aunque sólo se tenga el contexto', () => {
+    const context = sircProcessSchema.parse({
+      ...process,
+      common_candidacies: [common],
+    })
+
+    expect(registrationActor(commonApplication, context)).toMatchObject({
+      name: common.name,
+      type: 'Candidatura común',
+      jointEmblem: { logoUrl: common.emblem_url },
+      parties: [],
+    })
+    expect(context.nomination_assignments[0].political_party_logo_url).toBe(
+      'https://api.example/storage/1.png',
+    )
+  })
+
+  it('usa el emblema de la solicitud aunque el convenio no aparezca en el contexto', () => {
+    const application = { ...commonApplication, alliance: common }
+
+    expect(commonRegistrationActor([application], [])?.jointEmblem?.logoUrl).toBe(
+      common.emblem_url,
+    )
+  })
+
+  it('no sustituye un emblema conjunto faltante por los logos de los partidos', () => {
+    const actor = registrationActor(
+      { ...commonApplication, alliance: { ...common, emblem_url: null } },
+      process,
+    )
+    expect(actor.jointEmblem).toEqual({ acronym: 'CP', logoUrl: null })
+    expect(actor.parties).toEqual([])
+  })
+
   it('consolida un sujeto común, pero distingue coaliciones y procesos', () => {
     const party = {
       electoral_process_id: 1,
@@ -85,6 +133,7 @@ describe('registration actor emblems', () => {
     )
     expect(actor.name).toBe('Convenio de prueba')
     expect(actor.parties.map((party) => party.id)).toEqual([1, 3])
+    expect(actor.jointEmblem).toBeUndefined()
     expect(
       registrationActor(
         {

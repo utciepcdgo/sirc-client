@@ -739,8 +739,8 @@ export function ApplicationMemberDetailsForm({
           <FieldSet>
             <FieldLegend>Credencial para votar</FieldLegend>
             <FieldDescription>
-              Los identificadores de la credencial no se muestran nuevamente. Un
-              valor nuevo reemplaza el registrado.
+              Los datos de la credencial se mantienen ocultos. Un dato nuevo
+              reemplaza el que ya está registrado.
             </FieldDescription>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -931,7 +931,7 @@ export function ApplicationMemberDetailsForm({
                           residenceDuration(startedOn, process.election_date) ??
                           ''
                         }
-                        placeholder="Se calculará al seleccionar una fecha"
+                        placeholder="Falta la fecha de inicio de residencia"
                         disabled
                       />
                       <FieldDescription>
@@ -986,9 +986,9 @@ export function ApplicationMemberDetailsForm({
                       </Select>
                       <FieldDescription>
                         {schemaQuery.isPending
-                          ? 'Consultando las medidas vigentes del proceso.'
+                          ? 'Cargando medidas compensatorias…'
                           : schemaQuery.isError
-                            ? 'No fue posible consultar las medidas vigentes.'
+                            ? 'No se pudieron cargar las medidas compensatorias.'
                             : schemaQuery.data.affirmative_action_categories
                                   .length === 0
                               ? 'No hay medidas compensatorias activas en este proceso.'
@@ -996,7 +996,7 @@ export function ApplicationMemberDetailsForm({
                                   (item) =>
                                     String(item.id) === field.state.value,
                                 )?.description ??
-                                'Identifica la medida declarada para su acreditación en el expediente.')}
+                                'La medida declarada debe acreditarse en el expediente.')}
                       </FieldDescription>
                     </Field>
                   )}
@@ -1069,8 +1069,8 @@ export function ApplicationMemberDetailsForm({
                     <FieldContent>
                       <FieldTitle>Elección consecutiva</FieldTitle>
                       <FieldDescription>
-                        Indica que la persona se postula para un periodo
-                        consecutivo en el mismo cargo.
+                        La persona se postula para un nuevo periodo en el mismo
+                        cargo.
                       </FieldDescription>
                     </FieldContent>
                   </Field>

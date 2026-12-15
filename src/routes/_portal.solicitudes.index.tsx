@@ -27,7 +27,9 @@ import {
 } from '#/components/ui/select'
 import { applicationsQueryOptions } from '#/features/sirc/api/applications.api'
 import { ApplicationTable } from '#/features/sirc/components/applications/application-table'
+import { ApplicationTrash } from '#/features/sirc/components/applications/application-trash'
 import { applicationStatusOptions } from '#/features/sirc/lib/application-status'
+import type { RegistrationApplication } from '#/features/sirc/types/application.types'
 
 const applicationSearchSchema = z.object({
   page: z.coerce.number().int().min(1).optional().catch(undefined),
@@ -70,6 +72,28 @@ function ApplicationsPage() {
   const mayCreate =
     user.roles.includes('admin') ||
     user.permissions.includes('sirc-candidacy-create')
+  const isAdmin = user.roles.includes('admin')
+  const partyAssignments = sircContext.assignments.filter(
+    (assignment) =>
+      assignment.scope_type === 'political_party' &&
+      assignment.responsibility_role === 'registration_responsible',
+  )
+  const mayUseTrash = isAdmin ||
+    (user.permissions.includes('sirc-candidacy-edit') && partyAssignments.length > 0)
+
+  function mayTrash(application: RegistrationApplication) {
+    return mayUseTrash &&
+      application.status === 'draft' &&
+      application.channel === 'online' &&
+      application.political_party_id !== null &&
+      !application.alliance_id &&
+      !application.independent_applicant_id &&
+      (isAdmin || partyAssignments.some(
+        (assignment) =>
+          assignment.electoral_process_id === application.electoral_process_id &&
+          assignment.political_party_id === application.political_party_id,
+      ))
+  }
   const hasActiveFilters = Boolean(search.processId || search.status)
   const visibleFrom =
     applications.pagination.total === 0
@@ -109,19 +133,21 @@ function ApplicationsPage() {
           <h1 className="display-title">Solicitudes</h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {applications.pagination.total}{' '}
-            {applications.pagination.total === 1 ? 'solicitud' : 'solicitudes'}{' '}
-            dentro de tu alcance
+            {applications.pagination.total === 1 ? 'solicitud' : 'solicitudes'}
           </p>
         </div>
-        {mayCreate ? (
-          <Button
-            render={<Link to="/solicitudes/nueva" preload="intent" />}
-            nativeButton={false}
-          >
-            <FilePlus2Icon data-icon="inline-start" />
-            Nueva solicitud
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {mayUseTrash ? <ApplicationTrash /> : null}
+          {mayCreate ? (
+            <Button
+              render={<Link to="/solicitudes/nueva" preload="intent" />}
+              nativeButton={false}
+            >
+              <FilePlus2Icon data-icon="inline-start" />
+              Nueva solicitud
+            </Button>
+          ) : null}
+        </div>
       </header>
 
       <Card>
@@ -141,7 +167,7 @@ function ApplicationsPage() {
                 }
               >
                 <XIcon data-icon="inline-start" />
-                Limpiar
+                Limpiar filtros
               </Button>
             </CardAction>
           ) : null}
@@ -222,6 +248,12 @@ function ApplicationsPage() {
             context={sircContext}
             hasActiveFilters={hasActiveFilters}
             mayCreate={mayCreate}
+            mayTrash={mayTrash}
+            onDraftMoved={() => {
+              if (applications.data.length === 1 && applications.pagination.currentPage > 1) {
+                updateSearch({ page: applications.pagination.currentPage - 1 })
+              }
+            }}
           />
         </CardContent>
         {applications.pagination.total > 0 ? (

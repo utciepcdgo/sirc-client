@@ -6,6 +6,7 @@ import type * as ReactRouter from '@tanstack/react-router'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
 import { applicationDraftSchema } from '#/features/sirc/schemas/application.schemas'
 import { sircContextResponseSchema } from '#/features/sirc/schemas/context.schemas'
+import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import { ApplicationDraftOverview } from './application-draft-overview'
 
 vi.mock('#/env', () => ({
@@ -65,22 +66,53 @@ const context = sircContextResponseSchema.parse({
   },
 }).data
 
+const siglado = {
+  id: 71,
+  alliance_id: 9,
+  alliance_name: 'Convenio de prueba',
+  electoral_contest_id: 1,
+  election_name: 'Diputaciones',
+  political_party_id: 1,
+  political_party_name: 'SOMOS',
+  registration_modality: 'legislative_district_formula',
+  office_type: 'local_deputy',
+  electoral_district_id: 1,
+  municipality_id: null,
+  list_position: null,
+  member_role: 'primary',
+  district_name: 'Distrito I',
+  municipality_name: null,
+} as const
+
 function page(
   status: 'draft' | 'under_review',
   folio?: string,
   substitution = false,
   options: {
-    shared?: boolean
+    shared?: NonNullable<ApplicationDraft['alliance']>['type']
+    samePartyForBothRoles?: boolean
+    capturedRoles?: Array<'primary' | 'substitute'>
     manage?: boolean
     readOnly?: boolean
     individual?: boolean
   } = {},
 ) {
+  const capturedRoles = options.capturedRoles ?? []
+  const alliance = options.shared
+    ? {
+        id: 9,
+        name: siglado.alliance_name,
+        acronym: null,
+        type: options.shared,
+        emblem_url: null,
+      }
+    : null
   const application = applicationDraftSchema.parse({
     id: 42,
     electoral_process_id: 1,
-    political_party_id: 1,
-    alliance_id: options.shared ? 9 : null,
+    political_party_id: alliance ? null : 1,
+    alliance_id: alliance?.id ?? null,
+    alliance,
     independent_applicant_id: null,
     channel: 'online',
     status,
@@ -102,7 +134,7 @@ function page(
         municipality_id: null,
         competent_authority_type: 'general_council',
         competent_municipality_id: null,
-        alliance_id: null,
+        alliance_id: alliance?.id ?? null,
         sponsoring_party_id: 1,
         list_position: null,
         status,
@@ -118,16 +150,27 @@ function page(
           type: 'legislative',
         },
         sponsoring_party: null,
-        alliance: null,
+        alliance,
         documents: [],
-        members: [],
+        members: capturedRoles.map((role, index) => ({
+          id: index + 1,
+          role,
+          candidate_person_id: index + 1,
+          alliance_nomination_assignment_id: role === 'primary' ? 71 : 72,
+          seeks_consecutive_election: false,
+          person: null,
+          nomination_assignment: null,
+          details: null,
+          documents: [],
+          affirmative_actions: [],
+        })),
       },
     ],
   })
   const queryClient = new QueryClient()
   queryClient.setQueryData(sircQueryKeys.applicationCompliance(42), {
     capture: {
-      captured_people: 0,
+      captured_people: capturedRoles.length,
       expected_people: 2,
       by_sex: { female: 0, male: 0, non_binary: 0, pending: 2 },
     },
@@ -150,17 +193,27 @@ function page(
             ...(options.manage ? ['sirc-process-manage'] : []),
           ],
         }}
-        context={
-          substitution
-            ? {
-                ...context,
-                processes: context.processes.map((process) => ({
-                  ...process,
-                  status: 'closed',
-                })),
-              }
-            : context
-        }
+        context={{
+          ...context,
+          processes: context.processes.map((process) => ({
+            ...process,
+            status: substitution ? 'closed' : process.status,
+            nomination_assignments: alliance
+              ? [
+                  siglado,
+                  {
+                    ...siglado,
+                    id: 72,
+                    member_role: 'substitute',
+                    political_party_id: options.samePartyForBothRoles ? 1 : 2,
+                    political_party_name: options.samePartyForBothRoles
+                      ? 'SOMOS'
+                      : 'Otro partido',
+                  },
+                ]
+              : [],
+          })),
+        }}
       />
     </QueryClientProvider>,
   )
@@ -178,6 +231,62 @@ describe('vista de solicitudes', () => {
       'aria-label="Acciones del registro: Distrito I, Durango"',
     )
   })
+
+  it('muestra solo los caracteres siglados al partido en una candidatura común', () => {
+    const html = page('draft', undefined, false, {
+      shared: 'common_candidacy',
+      capturedRoles: ['substitute'],
+    })
+
+    expect(html).toContain('0 de 1 integrante capturado')
+    expect(html).toContain('Siglado de la candidatura común')
+    expect(html).toContain('según el siglado aprobado.')
+  })
+
+  it('cuenta el carácter siglado aunque el otro partido ya haya capturado el suyo', () => {
+    expect(
+      page('draft', undefined, false, {
+        shared: 'common_candidacy',
+        capturedRoles: ['primary', 'substitute'],
+      }),
+    ).toContain('1 de 1 integrante capturado')
+  })
+
+  it('espera dos integrantes cuando ambos caracteres se siglan al mismo partido', () => {
+    expect(
+      page('draft', undefined, false, {
+        shared: 'common_candidacy',
+        samePartyForBothRoles: true,
+        capturedRoles: ['primary'],
+      }),
+    ).toContain('1 de 2 integrantes capturados')
+  })
+
+  it.each(['partial_coalition', 'flexible_coalition', 'total_coalition'] as const)(
+    'muestra el avance por siglado en %s',
+    (shared) => {
+      const html = page('draft', undefined, false, {
+        shared,
+        capturedRoles: ['substitute'],
+      })
+
+      expect(html).toContain('0 de 1 integrante capturado')
+      expect(html).toContain('Solicitud compartida de coalición')
+      expect(
+        page('draft', undefined, false, {
+          shared,
+          capturedRoles: ['primary', 'substitute'],
+        }),
+      ).toContain('1 de 1 integrante capturado')
+      expect(
+        page('draft', undefined, false, {
+          shared,
+          samePartyForBothRoles: true,
+          capturedRoles: ['primary'],
+        }),
+      ).toContain('1 de 2 integrantes capturados')
+    },
+  )
 
   it('ofrece el acuse y el expediente de una solicitud en revisión, sin captura', () => {
     const html = page('under_review', 'SIRC-42')
@@ -204,11 +313,14 @@ describe('vista de solicitudes', () => {
   })
 
   it('reserva retirar fórmulas compartidas para quien administra el proceso', () => {
-    expect(page('draft', undefined, false, { shared: true })).not.toContain(
-      'Acciones del registro:',
-    )
     expect(
-      page('draft', undefined, false, { shared: true, manage: true }),
+      page('draft', undefined, false, { shared: 'partial_coalition' }),
+    ).not.toContain('Acciones del registro:')
+    expect(
+      page('draft', undefined, false, {
+        shared: 'partial_coalition',
+        manage: true,
+      }),
     ).toContain('Acciones del registro: Distrito I, Durango')
   })
 

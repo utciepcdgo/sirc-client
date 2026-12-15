@@ -52,7 +52,7 @@ export async function loadPreviewFile(
     })
     if (!response.ok)
       throw new Error(
-        'No se pudo obtener el documento. Vuelve a abrir la vista previa.',
+        'No se pudo cargar el documento. Se puede volver a abrir la vista previa.',
       )
     data = await response.blob()
   }

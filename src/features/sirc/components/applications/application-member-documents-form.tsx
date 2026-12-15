@@ -81,7 +81,7 @@ export function ApplicationMemberDocumentsForm({
         <div className="flex justify-end">
           <Button type="submit">
             <FileCheck2Icon data-icon="inline-start" />
-            Terminar carga
+            Cerrar documentos
           </Button>
         </div>
       </form>

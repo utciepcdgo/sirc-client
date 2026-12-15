@@ -46,10 +46,11 @@ import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
 import { registrationActor } from '#/features/sirc/lib/registration-actor'
 import {
   officeLabel,
+  registrationRoleAccess,
   registrationTerritory,
 } from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
-import type { SircContext } from '#/features/sirc/types/context.types'
+import type { SircContext, SircProcess } from '#/features/sirc/types/context.types'
 import type { AuthUser } from '#/features/auth/types/auth.types'
 
 type Registration = ApplicationDraft['registrations'][number]
@@ -128,7 +129,10 @@ export function ApplicationDraftOverview({
         user.permissions.includes('sirc-candidacy-edit') &&
         (application.alliance_id === null ||
           user.permissions.includes('sirc-process-manage'))))
-  const capture = compliance?.capture
+  const capture =
+    application.alliance_id !== null && process
+      ? allianceCaptureProgress(application, process)
+      : compliance?.capture
   const hasReceipt =
     application.status !== 'draft' && Boolean(application.folio)
   const presentationLabel = hasReceipt
@@ -167,8 +171,10 @@ export function ApplicationDraftOverview({
           </p>
           {capture ? (
             <p className="text-sm tabular-nums">
-              {capture.captured_people} de {capture.expected_people} integrantes
-              capturados
+              {capture.captured_people} de {capture.expected_people}{' '}
+              {capture.expected_people === 1
+                ? 'integrante capturado'
+                : 'integrantes capturados'}
             </p>
           ) : null}
         </div>
@@ -224,7 +230,7 @@ export function ApplicationDraftOverview({
           </AlertTitle>
           <AlertDescription>
             {isCorrection
-              ? 'El expediente de origen conserva los datos y documentos presentados. El IEPC revisará los cambios de cada candidatura.'
+              ? 'El expediente original conserva los datos y documentos presentados. El IEPC revisará los cambios de cada candidatura.'
               : 'La solicitud anterior no cambia hasta que el IEPC resuelva el reemplazo.'}
           </AlertDescription>
         </Alert>
@@ -346,6 +352,7 @@ export function ApplicationDraftOverview({
           <ApplicationCompliancePanel
             applicationId={application.id}
             directPartyId={application.political_party_id}
+            shared={application.alliance_id !== null}
             lockVersion={application.lock_version}
             territoryByRegistration={
               process
@@ -364,6 +371,27 @@ export function ApplicationDraftOverview({
   )
 }
 
+function allianceCaptureProgress(
+  application: ApplicationDraft,
+  process: SircProcess,
+) {
+  let expectedPeople = 0
+  let capturedPeople = 0
+
+  for (const registration of application.registrations) {
+    const accesses = registrationRoleAccess(application, registration, process)
+    for (const access of accesses) {
+      if (!access.canCapture || access.assignedPartyId === null) continue
+      expectedPeople++
+      if (registration.members.some((member) => member.role === access.role)) {
+        capturedPeople++
+      }
+    }
+  }
+
+  return { expected_people: expectedPeople, captured_people: capturedPeople }
+}
+
 function RegistrationSubjectAlert({
   application,
 }: {
@@ -376,12 +404,14 @@ function RegistrationSubjectAlert({
       <Alert className="border-information/30 bg-information/10">
         <HandshakeIcon aria-hidden="true" />
         <AlertTitle>
-          Solicitud compartida de{' '}
-          {isCommonCandidacy ? 'candidatura común' : 'coalición'}
+          {isCommonCandidacy
+            ? 'Siglado de la candidatura común'
+            : 'Solicitud compartida de coalición'}
         </AlertTitle>
         <AlertDescription>
-          Admite los cargos y caracteres asignados al partido en el siglado
-          aprobado.
+          {isCommonCandidacy
+            ? 'Capture los cargos y caracteres que le corresponden según el siglado aprobado.'
+            : 'Admite los cargos y caracteres asignados al Partido Politico en el siglado aprobado.'}
         </AlertDescription>
       </Alert>
     )
@@ -393,9 +423,8 @@ function RegistrationSubjectAlert({
         <Building2Icon aria-hidden="true" />
         <AlertTitle>Solicitud de partido político</AlertTitle>
         <AlertDescription>
-          Sólo admite espacios de participación directa. Los espacios cubiertos
-          por un convenio se capturan desde la solicitud compartida
-          correspondiente.
+          Admite espacios de participación directa. Los espacios siglados se
+          capturan en la solicitud compartida del convenio.
         </AlertDescription>
       </Alert>
     )
@@ -425,10 +454,10 @@ function ApplicationStageAlert({
     return (
       <Alert>
         <CalendarClockIcon aria-hidden="true" />
-        <AlertTitle>Captura preparatoria habilitada</AlertTitle>
+        <AlertTitle>Captura en borrador</AlertTitle>
         <AlertDescription>
-          Permite capturar candidaturas. La presentación está pendiente de
-          apertura.
+          Las candidaturas se pueden capturar ahora. Las solicitudes se podrán
+          presentar al abrir el registro.
         </AlertDescription>
       </Alert>
     )
@@ -439,7 +468,7 @@ function ApplicationStageAlert({
       <LockKeyholeIcon aria-hidden="true" />
       <AlertTitle>Captura no disponible</AlertTitle>
       <AlertDescription>
-        El estado actual del proceso no permite agregar candidaturas.
+        En esta etapa no se pueden agregar candidaturas.
       </AlertDescription>
     </Alert>
   )

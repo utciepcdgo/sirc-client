@@ -434,7 +434,7 @@ function RegistrationScope({
         <EmptyHeader>
           <EmptyTitle>Sin sujeto de registro seleccionado</EmptyTitle>
           <EmptyDescription>
-            La consulta de espacios requiere un sujeto de registro.
+            Los espacios se muestran al seleccionar un sujeto de registro.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -509,8 +509,7 @@ function RegistrationScope({
         <EmptyHeader>
           <EmptyTitle>Sin siglado aplicable</EmptyTitle>
           <EmptyDescription>
-            Este sujeto no tiene espacios compartidos en el proceso
-            seleccionado.
+            No hay espacios siglados para este sujeto en el proceso electoral.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>
@@ -855,13 +854,13 @@ function legislativeAvailability({
       ? {
           available: true,
           label: 'Disponible',
-          description: `${directPartyName ?? 'El partido político'} puede registrar directamente la fórmula de este distrito.`,
+          description: `${directPartyName ?? 'El partido político'} puede postular la fórmula sin convenio.`,
           tone: 'success',
         }
       : {
           available: false,
           label: 'En convenio',
-          description: `Este distrito está reservado por ${allianceName}; para capturarlo, selecciona el convenio.`,
+          description: `Este distrito solo admite postulaciones por ${allianceName}.`,
           tone: 'information',
         }
   }
@@ -870,7 +869,7 @@ function legislativeAvailability({
     return {
       available: false,
       label: 'Fuera del convenio',
-      description: `Este distrito no forma parte de la cobertura aprobada de ${allianceName}.`,
+      description: `El convenio de ${allianceName} no incluye este distrito.`,
       tone: 'error',
     }
   }
@@ -1134,7 +1133,7 @@ function parseRegistrationActor(value: string): RegistrationActor {
     !Number.isInteger(id) ||
     id < 1
   ) {
-    throw new Error('El sujeto de registro seleccionado no es válido.')
+    throw new Error('El sujeto de registro no es válido.')
   }
 
   return { value, label: '', type, id }

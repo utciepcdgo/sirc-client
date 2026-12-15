@@ -323,7 +323,7 @@ export function CandidacyChangeDialog({
           {drafts.length > 0 ? (
             <Field>
               <FieldLabel htmlFor={`${fieldId}-destination`}>
-                Solicitud de destino
+                Borrador para el cambio
               </FieldLabel>
               <Select
                 items={destinations}

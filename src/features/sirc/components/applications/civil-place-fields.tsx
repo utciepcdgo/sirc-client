@@ -72,9 +72,9 @@ function PlaceInput({
             onBlur={field.handleBlur}
             placeholder={
               loading
-                ? 'Cargando catálogo…'
+                ? 'Cargando opciones…'
                 : disabled
-                  ? 'Seleccionar estado primero'
+                  ? 'Falta seleccionar el estado'
                   : 'Buscar'
             }
             triggerLabel={'Mostrar ' + label.toLowerCase()}

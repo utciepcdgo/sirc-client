@@ -19,6 +19,20 @@ export type RegistrationActor = {
   name: string
   type: string
   parties: PartyEmblem[]
+  jointEmblem?: { acronym?: string | null; logoUrl?: string | null }
+}
+
+export function commonCandidacyActor(candidacy: {
+  name: string
+  acronym?: string | null
+  emblem_url?: string | null
+}): RegistrationActor {
+  return {
+    name: candidacy.name,
+    type: 'Candidatura común',
+    parties: [],
+    jointEmblem: { acronym: candidacy.acronym, logoUrl: candidacy.emblem_url },
+  }
 }
 
 export function registrationActor(
@@ -48,6 +62,17 @@ export function registrationActor(
   }
 
   if (application.alliance_id !== null) {
+    if (application.alliance?.type === 'common_candidacy') {
+      return commonCandidacyActor(application.alliance)
+    }
+
+    const commonCandidacy = process?.common_candidacies?.find(
+      (item) => item.id === application.alliance_id,
+    )
+    if (commonCandidacy && !application.alliance) {
+      return commonCandidacyActor(commonCandidacy)
+    }
+
     const assignments =
       process?.nomination_assignments.filter(
         (item) => item.alliance_id === application.alliance_id,
@@ -118,7 +143,6 @@ function uniqueParties(
 }
 
 function allianceTypeLabel(type?: string): string {
-  if (type === 'common_candidacy') return 'Candidatura común'
   if (type) return 'Coalición'
   return 'Convenio'
 }

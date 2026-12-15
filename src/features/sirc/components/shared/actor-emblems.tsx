@@ -9,6 +9,10 @@ export function ActorEmblems({
   actor: RegistrationActor
   size?: 'sm' | 'lg'
 }) {
+  if (actor.jointEmblem) {
+    return <EmblemAvatar size={size} name={actor.name} {...actor.jointEmblem} />
+  }
+
   if (actor.parties.length === 0) {
     return (
       <Avatar size={size} role="img" aria-label={actor.type}>
@@ -26,28 +30,49 @@ export function ActorEmblems({
       aria-label={`Partidos integrantes de ${actor.name}`}
     >
       {actor.parties.map((party) => (
-        <Avatar
+        <EmblemAvatar
           key={party.id}
           size={size}
-          title={party.name}
-          role="img"
-          aria-label={party.name}
-          className="rounded-none after:hidden"
-        >
-          {party.logoUrl ? (
-            <AvatarImage
-              src={party.logoUrl}
-              alt=""
-              loading="lazy"
-              className="rounded-none object-contain"
-            />
-          ) : null}
-          <AvatarFallback className="rounded-none bg-transparent">
-            {initials(party.acronym ?? party.name)}
-          </AvatarFallback>
-        </Avatar>
+          name={party.name}
+          acronym={party.acronym}
+          logoUrl={party.logoUrl}
+        />
       ))}
     </span>
+  )
+}
+
+function EmblemAvatar({
+  size,
+  name,
+  acronym,
+  logoUrl,
+}: {
+  size: 'sm' | 'lg'
+  name: string
+  acronym?: string | null
+  logoUrl?: string | null
+}) {
+  return (
+    <Avatar
+      size={size}
+      title={name}
+      role="img"
+      aria-label={name}
+      className="rounded-none after:hidden"
+    >
+      {logoUrl ? (
+        <AvatarImage
+          src={logoUrl}
+          alt=""
+          loading="lazy"
+          className="rounded-none object-contain"
+        />
+      ) : null}
+      <AvatarFallback className="rounded-none bg-transparent">
+        {initials(acronym ?? name)}
+      </AvatarFallback>
+    </Avatar>
   )
 }
 

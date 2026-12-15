@@ -12,7 +12,7 @@ export const Route = createFileRoute('/login')({
   ssr: false,
   validateSearch: loginSearchSchema,
   head: () => ({
-    meta: [{ title: 'Ingresar · SIRC' }],
+    meta: [{ title: 'Iniciar sesión · SIRC' }],
   }),
   component: LoginPage,
 })

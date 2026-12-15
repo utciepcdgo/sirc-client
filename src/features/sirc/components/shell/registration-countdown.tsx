@@ -83,7 +83,7 @@ function CountdownCard({
       : registrationCountdown({ opensAt, closesAt, closed }, now)
   const heading =
     current?.phase === 'opening'
-      ? 'Inicio del registro'
+      ? 'Apertura del registro'
       : current?.phase === 'closing'
         ? 'Cierre del registro'
         : current?.phase === 'closed'

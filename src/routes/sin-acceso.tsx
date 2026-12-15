@@ -28,7 +28,7 @@ function AccessDeniedPage() {
             Acceso restringido
           </CardTitle>
           <CardDescription>
-            Tu cuenta no tiene acceso al Registro de Candidaturas.
+            La cuenta no tiene acceso al Registro de Candidaturas.
           </CardDescription>
         </CardHeader>
         <CardFooter className="justify-end">
@@ -36,7 +36,7 @@ function AccessDeniedPage() {
             render={<Link to="/login" preload="intent" />}
             nativeButton={false}
           >
-            Volver al acceso
+            Volver al inicio de sesión
           </Button>
         </CardFooter>
       </Card>

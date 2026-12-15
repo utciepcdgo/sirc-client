@@ -38,7 +38,7 @@ export const applicationStatusMeta: Record<ApplicationStatus, StatusMeta> = {
     tone: 'outline',
     title: 'Solicitud en preparación',
     description:
-      'La solicitud todavía admite cambios y no ha sido presentada al IEPC.',
+      'La solicitud admite cambios. Aún no se ha presentado al IEPC.',
   },
   submitted: {
     label: 'Presentada',
@@ -46,7 +46,7 @@ export const applicationStatusMeta: Record<ApplicationStatus, StatusMeta> = {
     tone: 'information',
     title: 'Solicitud recibida por el IEPC',
     description:
-      'La presentación quedó registrada. Conserva el folio y el hash de integridad para identificar este envío.',
+      'El folio y la huella de los datos identifican la presentación.',
   },
   under_review: {
     label: 'En revisión',
@@ -54,7 +54,7 @@ export const applicationStatusMeta: Record<ApplicationStatus, StatusMeta> = {
     tone: 'information',
     title: 'Revisión en curso',
     description:
-      'El IEPC está revisando las candidaturas y documentos incluidos en esta solicitud.',
+      'El IEPC revisa las candidaturas y sus documentos.',
   },
   requirements_pending: {
     label: 'Con requerimientos',
@@ -62,15 +62,15 @@ export const applicationStatusMeta: Record<ApplicationStatus, StatusMeta> = {
     tone: 'warning',
     title: 'La solicitud requiere atención',
     description:
-      'El IEPC emitió al menos un requerimiento. Revisa cada candidatura para conocer lo solicitado y su fecha límite.',
+      'El expediente de cada candidatura afectada indica qué solicitó el IEPC y la fecha límite.',
   },
   resolved: {
     label: 'Resuelta',
     icon: CheckCircle2Icon,
     tone: 'success',
-    title: 'La revisión ha concluido',
+    title: 'Revisión concluida',
     description:
-      'Consulta el resultado de cada candidatura para conocer las determinaciones emitidas por el IEPC.',
+      'El expediente de cada candidatura muestra el resultado del IEPC.',
   },
   cancelled: {
     label: 'Cancelada',
@@ -78,7 +78,7 @@ export const applicationStatusMeta: Record<ApplicationStatus, StatusMeta> = {
     tone: 'error',
     title: 'Solicitud cancelada',
     description:
-      'Esta solicitud dejó de continuar en el procedimiento. Sus datos permanecen disponibles para consulta.',
+      'La solicitud ya no está en trámite. Sus datos siguen disponibles para consulta.',
   },
 }
 
@@ -88,7 +88,7 @@ const unknownApplicationStatusMeta: StatusMeta = {
   tone: 'outline',
   title: 'El estado de la solicitud cambió',
   description:
-    'Vuelve a consultar el expediente o comunícate con el IEPC si necesitas conocer el siguiente paso.',
+    'El estado se puede confirmar en el expediente o con el IEPC.',
 }
 
 export function getApplicationStatusMeta(status: string): StatusMeta {
@@ -101,7 +101,9 @@ export function getApplicationStatusMeta(status: string): StatusMeta {
 /** Ordered options for filters and selects, from the single source of truth. */
 export const applicationStatusOptions = (
   Object.keys(applicationStatusMeta) as ApplicationStatus[]
-).map((value) => ({ value, label: applicationStatusMeta[value].label }))
+)
+  .filter((value) => value !== 'requirements_pending')
+  .map((value) => ({ value, label: applicationStatusMeta[value].label }))
 
 export function ApplicationStatusBadge({ status }: { status: string }) {
   const meta = getApplicationStatusMeta(status)

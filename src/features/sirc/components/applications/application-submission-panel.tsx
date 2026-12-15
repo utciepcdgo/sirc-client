@@ -178,8 +178,8 @@ export function ApplicationSubmissionPanel({
           <CheckCircle2Icon aria-hidden="true" />
           <AlertTitle>Sin impedimentos para presentar</AlertTitle>
           <AlertDescription>
-            Admite la presentación durante el periodo de registro. La recepción
-            no implica aprobación de las candidaturas.
+            La solicitud puede presentarse durante el periodo de registro.
+            Recibirla no implica que las candidaturas estén aprobadas.
           </AlertDescription>
         </Alert>
       ) : issues.length > 0 ? (
@@ -259,13 +259,14 @@ export function ApplicationSubmissionPanel({
         <Sheet open={confirmationOpen} onOpenChange={setConfirmationOpen}>
           <SheetTrigger render={<Button type="button" disabled={!maySubmit} />}>
             <SendIcon data-icon="inline-start" />
-            Continuar a confirmación
+            Confirmar datos de presentación
           </SheetTrigger>
           <SheetContent>
             <SheetHeader>
               <SheetTitle>Presentar solicitud</SheetTitle>
               <SheetDescription>
-                Se asignará un folio y el borrador dejará de ser editable.
+                La presentación asigna un folio y cierra la edición del
+                borrador.
               </SheetDescription>
             </SheetHeader>
             <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-4">
@@ -290,7 +291,7 @@ export function ApplicationSubmissionPanel({
               </dl>
               <Alert>
                 <SendIcon aria-hidden="true" />
-                <AlertTitle>Confirmación formal</AlertTitle>
+                <AlertTitle>Solicitud firmada</AlertTitle>
                 <AlertDescription>
                   La solicitud firmada debe corresponder a este expediente.
                 </AlertDescription>
@@ -366,11 +367,11 @@ function SubmittedApplicationPanel({
         generated,
       )
       if (generated.status === 'ready') {
-        toast.success('El comprobante electrónico está disponible.')
+        toast.success('Acuse disponible.')
       } else {
         toast.error(
           generated.message ??
-            'No fue posible preparar el comprobante electrónico.',
+            'No se pudo preparar el acuse.',
         )
       }
     },
@@ -386,7 +387,7 @@ function SubmittedApplicationPanel({
       toast.success(`${label} copiada.`)
     } catch {
       toast.error(
-        'No se pudo copiar la huella digital. El texto admite copia manual.',
+        'No se pudo copiar la huella digital. Se puede seleccionar y copiar el texto.',
       )
     }
   }
@@ -409,7 +410,7 @@ function SubmittedApplicationPanel({
             className="size-4 text-muted-foreground"
           />
           <h3 id="application-receipt-title" className="text-sm font-semibold">
-            Comprobante de presentación
+            Acuse de presentación
           </h3>
         </div>
 
@@ -453,7 +454,7 @@ function SubmittedApplicationPanel({
           ) : (
             <FileSpreadsheetIcon aria-hidden="true" />
           )}
-          <AlertTitle>Comprobante electrónico</AlertTitle>
+          <AlertTitle>Archivo del acuse</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>{receiptDescription(receipt, receiptQuery.isLoading)}</p>
             {receipt?.status === 'ready' ? (
@@ -481,7 +482,7 @@ function SubmittedApplicationPanel({
                   ) : (
                     <DownloadIcon data-icon="inline-start" />
                   )}
-                  Descargar comprobante (.xlsx)
+                  Descargar acuse (.xlsx)
                 </Button>
               ) : (
                 <Button
@@ -503,8 +504,8 @@ function SubmittedApplicationPanel({
                     <RefreshCwIcon data-icon="inline-start" />
                   )}
                   {receipt?.status === 'failed'
-                    ? 'Intentar nuevamente'
-                    : 'Generar comprobante'}
+                    ? 'Volver a generar el acuse'
+                    : 'Generar acuse'}
                 </Button>
               )
             ) : null}
@@ -528,15 +529,14 @@ function SubmittedApplicationPanel({
                   Huella de los datos recibidos
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  Identifica exactamente la información presentada en este
-                  envío.
+                  Identifica los datos que recibió el IEPC.
                 </p>
               </div>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                aria-label="Copiar hash de integridad"
+                aria-label="Copiar huella de los datos recibidos"
                 onClick={() =>
                   void copyHash(payloadHash, 'Huella de los datos recibidos')
                 }
@@ -615,10 +615,10 @@ function receiptDescription(
   isLoading: boolean,
 ): string {
   if (isLoading) {
-    return 'Consultando el comprobante de presentación.'
+    return 'Cargando acuse…'
   }
   if (!receipt) {
-    return 'Comprobante pendiente de generación. No requiere presentar nuevamente la solicitud.'
+    return 'El acuse aún no se ha generado. La solicitud ya está presentada.'
   }
 
   return matchReceiptStatus(receipt)
@@ -627,13 +627,13 @@ function receiptDescription(
 function matchReceiptStatus(receipt: ApplicationReceipt): string {
   switch (receipt.status) {
     case 'pending':
-      return 'El archivo foliado se está preparando con los datos y anexos recibidos.'
+      return 'Preparando el acuse con los datos y anexos recibidos…'
     case 'ready':
-      return 'El archivo foliado contiene la fecha y hora de registro, el sujeto de registro, las candidaturas y el inventario de anexos recibidos.'
+      return 'Incluye el folio, la fecha y hora de registro, el sujeto de registro, las candidaturas y la lista de anexos recibidos.'
     case 'failed':
       return (
         receipt.message ??
-        'No se pudo generar el comprobante. No requiere presentar nuevamente la solicitud.'
+        'No se pudo generar el acuse. La solicitud ya está presentada.'
       )
   }
 }

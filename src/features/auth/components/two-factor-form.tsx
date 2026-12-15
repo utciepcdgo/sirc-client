@@ -56,10 +56,10 @@ export function TwoFactorForm({ redirectTo }: { redirectTo: string }) {
     <Card className="w-full max-w-sm">
       <CardHeader className="border-b py-5 text-center">
         <CardTitle className="text-lg font-semibold text-balance">
-          Verificación en dos fases
+          Verificación en dos pasos
         </CardTitle>
         <CardDescription>
-          Ingresa el código de tu aplicación de autenticación.
+          Código de la aplicación de autenticación.
         </CardDescription>
       </CardHeader>
 

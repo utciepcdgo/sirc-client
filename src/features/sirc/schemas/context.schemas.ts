@@ -56,6 +56,13 @@ export const sircNominationAssignmentSchema = z.object({
   municipality_name: z.string().nullable(),
 })
 
+const sircCommonCandidacySchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  acronym: z.string().nullable(),
+  emblem_url: z.string().nullable(),
+})
+
 export const sircProcessSchema = z.object({
   id: z.number(),
   code: z.string(),
@@ -68,6 +75,7 @@ export const sircProcessSchema = z.object({
   political_parties: z.array(sircPoliticalPartySchema),
   independent_applicants: z.array(sircIndependentApplicantSchema),
   districts: z.array(sircDistrictSchema),
+  common_candidacies: z.array(sircCommonCandidacySchema).optional(),
   nomination_assignments: z.array(sircNominationAssignmentSchema).default([]),
 })
 

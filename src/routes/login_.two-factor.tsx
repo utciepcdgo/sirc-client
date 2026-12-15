@@ -12,7 +12,7 @@ export const Route = createFileRoute('/login_/two-factor')({
   ssr: false,
   validateSearch: twoFactorSearchSchema,
   head: () => ({
-    meta: [{ title: 'Segundo factor · SIRC' }],
+    meta: [{ title: 'Verificación en dos pasos · SIRC' }],
   }),
   component: TwoFactorPage,
 })

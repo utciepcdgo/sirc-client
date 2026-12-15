@@ -173,7 +173,7 @@ describe('document upload API contract', () => {
 
       await expect(
         uploadApplicationDocument({ ...documentInput, onProgress }),
-      ).rejects.toThrow('No se pudo subir el archivo.')
+      ).rejects.toThrow('La carga no se completó.')
       expect(apiRequestMock).toHaveBeenCalledTimes(1)
       expect(onProgress).not.toHaveBeenCalledWith({ phase: 'confirming' })
     },

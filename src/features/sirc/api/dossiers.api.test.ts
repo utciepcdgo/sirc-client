@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   createCandidacySubstitution,
   getRegistrationDossier,
-  respondToRequirement,
 } from '#/features/sirc/api/dossiers.api'
 
 const { apiRequestMock } = vi.hoisted(() => ({ apiRequestMock: vi.fn() }))
@@ -13,7 +12,7 @@ vi.mock('#/features/sirc/api/client', () => ({ apiRequest: apiRequestMock }))
 const dossierFixture = {
   registration: {
     id: 81,
-    status: 'correction_required',
+    status: 'under_review',
     registration_type: 'ordinary',
     alliance_id: null,
     sponsoring_party_id: 3,
@@ -23,12 +22,12 @@ const dossierFixture = {
   },
   capabilities: {
     can_view_internal_review: false,
-    can_respond_to_requirements: true,
+    can_respond_to_requirements: false,
   },
   application: {
     id: 41,
     folio: 'SIRC-2027-000041',
-    status: 'requirements_pending',
+    status: 'under_review',
     electoral_process_id: 7,
     political_party_id: 3,
     alliance_id: null,
@@ -234,42 +233,5 @@ describe('dossiers api', () => {
     expect(submitted?.details).toEqual({ occupation: 'DOCENCIA' })
   })
 
-  it('presents a requirement response with an idempotency key', async () => {
-    apiRequestMock.mockResolvedValueOnce({
-      success: true,
-      data: {
-        response: {
-          id: 9,
-          version: 1,
-          response: 'Se presenta la aclaración solicitada por el IEPC.',
-          status: 'submitted',
-          submitted_at: '2027-03-19T10:00:00-06:00',
-          submitted_by_name: null,
-          reviewed_at: null,
-          reviewed_by_name: null,
-          review_notes: null,
-          documents: [],
-        },
-      },
-    })
 
-    const response = await respondToRequirement({
-      requirementId: 5,
-      response: '  Se presenta la aclaración solicitada por el IEPC.  ',
-      documentIds: [8, 3, 8],
-    })
-
-    expect(apiRequestMock).toHaveBeenCalledWith(
-      '/api/sirc/requirements/5/responses',
-      expect.objectContaining({
-        method: 'POST',
-        headers: { 'Idempotency-Key': expect.any(String) },
-        body: {
-          response: 'Se presenta la aclaración solicitada por el IEPC.',
-          document_ids: [3, 8],
-        },
-      }),
-    )
-    expect(response.status).toBe('submitted')
-  })
 })

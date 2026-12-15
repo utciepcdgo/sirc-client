@@ -343,7 +343,7 @@ export function ApplicationCandidacyManager({
                       value={electoralDistrictId}
                       onValueChange={setElectoralDistrictId}
                       placeholder="Buscar distrito"
-                      emptyLabel="No se encontraron distritos."
+                      emptyLabel="Sin distritos disponibles."
                       triggerLabel="Mostrar distritos"
                       invalid={submitted && !electoralDistrictId}
                       options={districtOptions.map((district) => {
@@ -393,7 +393,7 @@ export function ApplicationCandidacyManager({
                         value={municipalityId}
                         onValueChange={setMunicipalityId}
                         placeholder="Buscar municipio"
-                        emptyLabel="No se encontraron municipios."
+                        emptyLabel="Sin municipios disponibles."
                         triggerLabel="Mostrar municipios"
                         invalid={submitted && !municipalityId}
                         options={municipalityOptions.map((municipality) => ({
@@ -496,7 +496,7 @@ export function ApplicationCandidacyManager({
                         />
                         <FieldError>
                           {submitted && Number(listPosition) < 1
-                            ? 'Indica la posición de la regiduría.'
+                            ? 'Falta la posición de la regiduría.'
                             : null}
                         </FieldError>
                       </Field>
@@ -570,7 +570,7 @@ function AssignedSlotField({
             value={value}
             onValueChange={onChange}
             placeholder="Buscar cargo o demarcación"
-            emptyLabel="No se encontraron espacios."
+            emptyLabel="Sin espacios disponibles."
             triggerLabel="Mostrar espacios de captura"
             invalid={submitted && !selected}
             options={slots.map((slot) => ({

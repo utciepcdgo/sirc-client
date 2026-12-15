@@ -76,7 +76,7 @@ describe('document preview sources', () => {
         { kind: 'stored', id: 7, name: 'acta.pdf' },
         new AbortController().signal,
       ),
-    ).rejects.toThrow('Vuelve a abrir')
+    ).rejects.toThrow('No se pudo cargar el documento.')
   })
 
   it('stops before fetching if the dialog was closed while authorization was pending', async () => {

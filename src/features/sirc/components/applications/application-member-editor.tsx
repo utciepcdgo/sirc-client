@@ -701,8 +701,7 @@ function CandidateIdentityForm({
         <FormStepIndicator steps={candidateIdentitySteps} currentStep={step} />
 
         <p className="text-xs text-muted-foreground">
-          Los primeros tres pasos se guardan al seleccionar «Integrar y
-          continuar».
+          «Integrar y continuar» guarda los datos de los primeros tres pasos.
         </p>
 
         <FieldSet hidden={step !== 0}>
@@ -845,7 +844,7 @@ function CandidateIdentityForm({
                 validators={{
                   onSubmit: ({ value }) =>
                     !value
-                      ? 'Captura la fecha de nacimiento.'
+                      ? 'Falta la fecha de nacimiento.'
                       : value >= today
                         ? 'La fecha debe ser anterior a hoy.'
                         : undefined,

@@ -295,7 +295,7 @@ const candidacyMemberInputSchema = z
         Number(value.person !== undefined) ===
       1,
     {
-      message: 'Captura la persona o indica una persona existente.',
+      message: 'Faltan los datos de la persona o la selección de una persona registrada.',
       path: ['person'],
     },
   )

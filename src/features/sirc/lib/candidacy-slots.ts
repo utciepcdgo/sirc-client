@@ -301,6 +301,8 @@ export function registrationRoleAccess(
       : ['primary', 'substitute']
   const assignments = process.nomination_assignments.filter(
     (assignment) =>
+      (application.alliance_id === null ||
+        assignment.alliance_id === application.alliance_id) &&
       assignment.electoral_contest_id === registration.electoral_contest_id &&
       assignment.registration_modality === registration.registration_modality &&
       assignment.office_type === registration.office_type &&

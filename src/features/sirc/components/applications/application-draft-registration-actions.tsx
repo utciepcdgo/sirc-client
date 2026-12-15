@@ -138,7 +138,7 @@ export function ApplicationDraftRegistrationActions({
             error={
               conflict
                 ? new Error(
-                    'El borrador cambió. Cierra este aviso y confirma de nuevo con los datos actualizados.',
+                    'El borrador cambió. Para quitar el registro, se debe cerrar este aviso y confirmar con los datos actualizados.',
                   )
                 : mutation.error
             }
