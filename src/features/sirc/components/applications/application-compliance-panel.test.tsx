@@ -38,7 +38,10 @@ const summary: ApplicationCompliance = {
       code: 'disability',
       name: 'Discapacidad',
       election_type: 'municipal',
-      registered_formulas: 0,
+      registered_formulas: 2,
+      accredited_formulas: 0,
+      pending_formulas: 1,
+      not_accredited_formulas: 1,
       required_formulas: 1,
       missing_formulas: 1,
       status: 'not_met',
@@ -64,6 +67,9 @@ const youthReview: NonNullable<ApplicationCompliance['young_person_review']> = {
     required: 2,
     identified: 1,
     with_verified_birth_certificates: 0,
+    accredited_formulas: 0,
+    pending_formulas: 1,
+    not_accredited_formulas: 0,
     pending: 1,
     status: 'observation',
     attention: 'attention',
@@ -101,11 +107,56 @@ describe('pestaña de cumplimiento', () => {
     expect(html).toContain('Incluye a todos los partidos del convenio.')
     expect(html).toContain('Verificados por el IEPC')
     expect(html).toMatch(
-      /Diputaciones.*Paridad.*Partido A.*Ayuntamientos.*Medidas compensatorias.*Discapacidad/,
+      /Diputaciones.*Paridad.*Partido A.*Ayuntamientos.*Mínimos generales por elección.*Discapacidad/,
     )
     expect(html).toContain('de 2 propietarias')
     expect(html).toContain('de 1 fórmula')
+    expect(html).toMatch(/Acreditadas:.*>0<.*de 1 fórmula/)
+    expect(html).toMatch(/Pendientes<\/dt><dd[^>]*>1<\/dd>/)
+    expect(html).toMatch(/No acreditadas<\/dt><dd[^>]*>1<\/dd>/)
     expect(html).toContain('Sin mínimo obligatorio')
+  })
+
+  it('no usa la captura como acreditación cuando aún no llega el conteo', () => {
+    const html = panel({
+      ...summary,
+      affirmative_actions: summary.affirmative_actions.map((item) => ({
+        ...item,
+        status: 'met',
+        accredited_formulas: undefined,
+      })),
+    })
+    expect(html).toContain('No hay un resultado de acreditación disponible.')
+    expect(html).not.toContain('Mínimo cubierto')
+    expect(html).not.toContain('de 1 fórmula')
+  })
+
+  it('distingue el mínimo de la Lista A de los mínimos generales y del borrador', () => {
+    const html = panel({
+      ...summary,
+      principle_minimums: [
+        {
+          principle: 'proportional_representation',
+          election_type: 'legislative',
+          last_position: 3,
+          reference: 'Artículo 55',
+          measure_names: ['Diversidad sexual', 'Persona migrante'],
+          required_formulas: 1,
+          missing_formulas: 1,
+          accredited_formulas: 0,
+          pending_formulas: 1,
+          not_accredited_formulas: 0,
+          draft_formulas: 1,
+          status: 'in_progress',
+        },
+      ],
+    })
+    expect(html).toContain('Mínimos generales por elección')
+    expect(html).toContain('Mínimos de diputaciones por principio')
+    expect(html).toContain('Lista A, posiciones 1 a 3.')
+    expect(html).toContain('Diversidad sexual o Persona migrante')
+    expect(html).toContain('En este borrador: 1 fórmula sin contabilizar.')
+    expect(html).toContain('Este resumen no impide la presentación.')
   })
 
   it('no muestra un cero si falta el conteo de documentos verificados', () => {

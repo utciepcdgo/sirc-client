@@ -286,7 +286,13 @@ const youngPersonStatusSchema = z.enum([
   'observation',
   'pending_documentary_review',
 ])
+const accreditationCounts = {
+  accredited_formulas: z.number().int().nonnegative().optional(),
+  pending_formulas: z.number().int().nonnegative().optional(),
+  not_accredited_formulas: z.number().int().nonnegative().optional(),
+}
 const youngPersonCountSchema = z.object({
+  ...accreditationCounts,
   required: z.number().int().nonnegative(),
   identified: z.number().int().nonnegative(),
   with_verified_birth_certificates: z.number().int().nonnegative(),
@@ -343,8 +349,11 @@ export const applicationComplianceResponseSchema = z.object({
       ),
       affirmative_actions: z.array(
         z.object({
+          ...accreditationCounts,
           code: z.string(),
           name: z.string(),
+          political_party_id: z.number().optional(),
+          political_party_name: z.string().nullish(),
           election_type: z.string(),
           registered_formulas: z.number().int().nonnegative(),
           required_formulas: z.number().int().nonnegative(),
@@ -353,11 +362,32 @@ export const applicationComplianceResponseSchema = z.object({
           message: z.string(),
         }),
       ),
+      principle_minimums: z
+        .array(
+          z.object({
+            principle: z.enum([
+              'majority_relative',
+              'proportional_representation',
+            ]),
+            election_type: z.string(),
+            last_position: z.number().int().positive().nullable(),
+            measure_names: z.array(z.string()),
+            reference: z.string().nullable(),
+            required_formulas: z.number().int().positive(),
+            accredited_formulas: z.number().int().nonnegative(),
+            pending_formulas: z.number().int().nonnegative(),
+            not_accredited_formulas: z.number().int().nonnegative(),
+            draft_formulas: z.number().int().nonnegative(),
+            missing_formulas: z.number().int().nonnegative(),
+            status: complianceStatusSchema,
+          }),
+        )
+        .optional(),
       indigenous_requirement: z.object({
+        ...accreditationCounts,
         registered_designated_districts: z.number().int().nonnegative(),
         declared_formulas: z.number().int().nonnegative(),
         complete_formulas: z.number().int().nonnegative(),
-        accredited_formulas: z.number().int().nonnegative().optional(),
         missing_formulas: z.number().int().nonnegative(),
         status: complianceStatusSchema,
         message: z.string(),

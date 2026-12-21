@@ -116,6 +116,10 @@ export function ApplicationCompliancePanel({
   }
 
   const electionGroups = groupComplianceByElection(summary)
+  const principleMinimums = summary.principle_minimums ?? []
+  const hasMajorityMinimum = principleMinimums.some(
+    (item) => item.principle === 'majority_relative',
+  )
   return (
     <section className="@container/compliance flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-1">
@@ -173,31 +177,75 @@ export function ApplicationCompliancePanel({
             ) : null}
             {group.measures.length > 0 ? (
               <SummaryList
-                title="Medidas compensatorias"
-                description="Fórmulas capturadas frente al mínimo configurado."
+                title="Mínimos generales por elección"
+                description="Sólo las fórmulas acreditadas cuentan para el mínimo."
+                accreditation
                 nested
                 items={group.measures.map((item, index) => ({
-                  key: `${item.code}:${index}`,
+                  key: `${item.code}:${item.political_party_id ?? index}`,
                   name: item.name === 'Joven' ? 'Persona joven' : item.name,
-                  detail:
-                    item.required_formulas > 0 ? (
-                      <MinimumCount
-                        value={item.registered_formulas}
+                  detail: (
+                    <>
+                      {item.political_party_id !== directPartyId &&
+                      item.political_party_name ? (
+                        <p>{item.political_party_name}</p>
+                      ) : null}
+                      <AccreditationCounts
+                        counts={item}
                         minimum={item.required_formulas}
-                        unit="fórmula"
                       />
-                    ) : item.registered_formulas === 1 ? (
-                      '1 fórmula capturada'
-                    ) : (
-                      `${item.registered_formulas} fórmulas capturadas`
-                    ),
-                  status: item.status,
+                    </>
+                  ),
+                  status:
+                    item.accredited_formulas === undefined
+                      ? undefined
+                      : item.status,
                 }))}
               />
             ) : null}
           </div>
         </section>
       ))}
+
+      {principleMinimums.length > 0 ? (
+        <SummaryList
+          title="Mínimos de diputaciones por principio"
+          description="Cuenta las fórmulas presentadas y acreditadas. Este resumen no impide la presentación."
+          accreditation
+          items={principleMinimums.map((item) => ({
+            key: item.principle,
+            name:
+              item.principle === 'majority_relative'
+                ? 'Mayoría relativa'
+                : 'Representación proporcional',
+            detail: (
+              <>
+                {item.last_position !== null ? (
+                  <p>Lista A, posiciones 1 a {item.last_position}.</p>
+                ) : null}
+                <p>
+                  {new Intl.ListFormat('es-MX', { type: 'disjunction' }).format(
+                    item.measure_names,
+                  )}
+                </p>
+                <AccreditationCounts
+                  counts={item}
+                  minimum={item.required_formulas}
+                />
+                {item.draft_formulas > 0 ? (
+                  <p>
+                    En este borrador: {item.draft_formulas}{' '}
+                    {item.draft_formulas === 1 ? 'fórmula' : 'fórmulas'} sin
+                    contabilizar.
+                  </p>
+                ) : null}
+                {item.reference ? <p>Fundamento: {item.reference}</p> : null}
+              </>
+            ),
+            status: item.status,
+          }))}
+        />
+      ) : null}
 
       <Card size="sm">
         <CardHeader>
@@ -211,10 +259,16 @@ export function ApplicationCompliancePanel({
             {summary.indigenous_requirement.message}
           </CardDescription>
         </CardHeader>
+        {summary.indigenous_requirement.declared_formulas > 0 ? (
+          <CardContent>
+            <AccreditationCounts counts={summary.indigenous_requirement} />
+          </CardContent>
+        ) : null}
       </Card>
       {summary.young_person_review ? (
         <YoungPersonSummary
           review={summary.young_person_review}
+          showCounts={!hasMajorityMinimum}
           isCurrent={summary.young_person_review.lock_version === lockVersion}
           territoryByRegistration={territoryByRegistration}
         />
@@ -225,16 +279,19 @@ export function ApplicationCompliancePanel({
 
 function YoungPersonSummary({
   review,
+  showCounts,
   isCurrent,
   territoryByRegistration,
 }: {
   review: YoungPersonReview
+  showCounts: boolean
   isCurrent: boolean
   territoryByRegistration?: ReadonlyMap<number, string>
 }) {
   const observations = review.formulas.filter(
     ({ status }) => status === 'observation' || status === 'pending_data',
   )
+  if (!showCounts && observations.length === 0) return null
   return (
     <Card>
       <CardHeader>
@@ -242,7 +299,7 @@ function YoungPersonSummary({
           <h3>Postulación de personas jóvenes</h3>
         </CardTitle>
         <CardDescription>
-          Fórmulas distritales de mayoría relativa · {review.reference}
+          Fórmulas distritales de mayoría relativa ({review.reference})
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
@@ -252,23 +309,25 @@ function YoungPersonSummary({
           </p>
         ) : (
           <>
-            <div className="grid gap-4 @3xl/compliance:grid-cols-2">
-              <YoungPersonCount
-                title={
-                  review.scope === 'alliance'
-                    ? 'Presentadas por el convenio'
-                    : 'Fórmulas presentadas'
-                }
-                count={review.presented}
-              />
-              {review.current_draft ? (
+            {showCounts ? (
+              <div className="grid gap-4 @3xl/compliance:grid-cols-2">
                 <YoungPersonCount
-                  title="En este borrador"
-                  count={review.current_draft}
-                  draft
+                  title={
+                    review.scope === 'alliance'
+                      ? 'Presentadas por el convenio'
+                      : 'Fórmulas presentadas'
+                  }
+                  count={review.presented}
                 />
-              ) : null}
-            </div>
+                {review.current_draft ? (
+                  <YoungPersonCount
+                    title="En este borrador"
+                    count={review.current_draft}
+                    draft
+                  />
+                ) : null}
+              </div>
+            ) : null}
             {observations.length > 0 ? (
               <Collapsible>
                 <CollapsibleTrigger
@@ -333,9 +392,12 @@ function YoungPersonCount({
         <h4 className="font-medium">{title}</h4>
         <YoungPersonAttention level={count.attention} />
       </div>
+      <AccreditationCounts
+        counts={count}
+        minimum={draft ? undefined : count.required}
+      />
       <dl className="flex flex-wrap gap-x-5 gap-y-1">
-        {!draft ? <CountDetail label="Mínimo" value={count.required} /> : null}
-        <CountDetail label="Identificadas" value={count.identified} />
+        <CountDetail label="Identificadas por edad" value={count.identified} />
         <CountDetail
           label="Con actas verificadas"
           value={count.with_verified_birth_certificates}
@@ -451,6 +513,49 @@ function CountDetail({ label, value }: { label: string; value: number }) {
   )
 }
 
+function AccreditationCounts({
+  counts,
+  minimum,
+}: {
+  counts: {
+    accredited_formulas?: number
+    pending_formulas?: number
+    not_accredited_formulas?: number
+  }
+  minimum?: number
+}) {
+  const { accredited_formulas, pending_formulas, not_accredited_formulas } =
+    counts
+  if (
+    accredited_formulas === undefined ||
+    pending_formulas === undefined ||
+    not_accredited_formulas === undefined
+  ) {
+    return <p>No hay un resultado de acreditación disponible.</p>
+  }
+  return (
+    <div className="flex flex-col gap-1">
+      {minimum ? (
+        <p>
+          Acreditadas:{' '}
+          <MinimumCount
+            value={accredited_formulas}
+            minimum={minimum}
+            unit="fórmula"
+          />
+        </p>
+      ) : null}
+      <dl className="flex flex-wrap gap-x-4 gap-y-1">
+        {!minimum ? (
+          <CountDetail label="Acreditadas" value={accredited_formulas} />
+        ) : null}
+        <CountDetail label="Pendientes" value={pending_formulas} />
+        <CountDetail label="No acreditadas" value={not_accredited_formulas} />
+      </dl>
+    </div>
+  )
+}
+
 function MinimumCount({
   value,
   minimum,
@@ -476,15 +581,17 @@ function SummaryList({
   description,
   items,
   nested = false,
+  accreditation = false,
 }: {
   title: string
   description: string
   nested?: boolean
+  accreditation?: boolean
   items: Array<{
     key: string
     name: string
     detail: ReactNode
-    status: ComplianceStatus
+    status?: ComplianceStatus
   }>
 }) {
   const Heading = nested ? 'h4' : 'h3'
@@ -505,9 +612,16 @@ function SummaryList({
             >
               <div className="flex flex-col gap-1">
                 <span className="font-medium">{item.name}</span>
-                <p className="text-sm text-muted-foreground">{item.detail}</p>
+                <div className="text-sm text-muted-foreground">
+                  {item.detail}
+                </div>
               </div>
-              <StatusBadge status={item.status} />
+              {item.status ? (
+                <StatusBadge
+                  status={item.status}
+                  accreditation={accreditation}
+                />
+              ) : null}
             </li>
           ))}
         </ul>
@@ -516,13 +630,28 @@ function SummaryList({
   )
 }
 
-function StatusBadge({ status }: { status: ComplianceStatus }) {
+function StatusBadge({
+  status,
+  accreditation = false,
+}: {
+  status: ComplianceStatus
+  accreditation?: boolean
+}) {
   const meta = STATUS_META[status]
   const Icon = meta.icon
+  const label = accreditation
+    ? status === 'met'
+      ? 'Mínimo cubierto'
+      : status === 'not_met'
+        ? 'Mínimo sin cubrir'
+        : status === 'in_progress'
+          ? 'Pendiente de acreditación'
+          : meta.label
+    : meta.label
   return (
     <Badge variant={meta.variant}>
       <Icon aria-hidden="true" />
-      {meta.label}
+      {label}
     </Badge>
   )
 }
