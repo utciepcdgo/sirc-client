@@ -24,12 +24,14 @@ export function ApplicationMemberDocumentsForm({
   application,
   registration,
   member,
+  canAccessSharedDocuments,
   onClose,
 }: {
   application: ApplicationDraft
   registration: Registration
   member: Member
   process: SircProcess
+  canAccessSharedDocuments: boolean
   onClose: () => void
 }) {
   const requirementsQuery = useQuery(
@@ -55,7 +57,8 @@ export function ApplicationMemberDocumentsForm({
 
         {requirementsQuery.isPending ? <DocumentRequirementsSkeleton /> : null}
 
-        {registrationContract &&
+        {canAccessSharedDocuments &&
+        registrationContract &&
         registrationContract.requirements.length > 0 ? (
           <DocumentRequirementGroup
             legend="Documentos de la candidatura"
@@ -66,7 +69,9 @@ export function ApplicationMemberDocumentsForm({
           />
         ) : null}
 
-        {registrationContract && memberContract ? <Separator /> : null}
+        {canAccessSharedDocuments && registrationContract && memberContract ? (
+          <Separator />
+        ) : null}
 
         {memberContract ? (
           <DocumentRequirementGroup

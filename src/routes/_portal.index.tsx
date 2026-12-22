@@ -35,6 +35,12 @@ export const Route = createFileRoute('/_portal/')({
 function DashboardPage() {
   const { user, sircContext } = Route.useRouteContext()
   const process = sircContext.processes.at(0)
+  const grants = process?.alliance_capture_grants ?? []
+  const activeAssignments = sircContext.assignments.length + grants.length
+  const representedParties = new Set([
+    ...(process?.political_parties ?? []).map((party) => party.id),
+    ...grants.map((grant) => grant.political_party_id),
+  ]).size
   const mayCreate =
     user.roles.includes('admin') ||
     user.permissions.includes('sirc-candidacy-create')
@@ -91,17 +97,21 @@ function DashboardPage() {
           <CardFooter className="grid gap-4 sm:grid-cols-4">
             <ProcessFact
               icon={Layers3Icon}
-              value={String(sircContext.assignments.length)}
+              value={String(activeAssignments)}
               label={
-                sircContext.assignments.length === 1
+                activeAssignments === 1
                   ? 'asignación activa'
                   : 'asignaciones activas'
               }
             />
             <ProcessFact
               icon={UsersRoundIcon}
-              value={String(process.political_parties.length)}
-              label="partidos políticos"
+              value={String(representedParties)}
+              label={
+                representedParties === 1
+                  ? 'partido político'
+                  : 'partidos políticos'
+              }
             />
             <ProcessFact
               icon={MapPinnedIcon}

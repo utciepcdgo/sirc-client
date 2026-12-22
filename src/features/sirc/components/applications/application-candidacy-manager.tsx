@@ -42,6 +42,7 @@ import {
 } from '#/features/sirc/api/applications.api'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
 import {
   allianceAssignmentsForParty,
   allianceAssignmentsForSlot,
@@ -84,7 +85,7 @@ export function ApplicationCandidacyManager({
         ? []
         : assignedCandidacySlots(
             process,
-            process.political_parties.map((party) => party.id),
+            [...allianceCaptureAccess(process, allianceId).capturePartyIds],
             allianceId,
           ),
     [allianceId, process],

@@ -54,6 +54,7 @@ import {
 } from '#/features/sirc/api/applications.api'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
 import type { SircContext } from '#/features/sirc/types/context.types'
 import { cn } from '#/lib/utils'
 
@@ -100,9 +101,20 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
     onSubmit: async ({ value }) => {
       setRequestError(null)
 
-      const actor = parseRegistrationActor(value.actorId)
+      const process = availableProcesses.find(
+        (item) => String(item.id) === value.processId,
+      )
+      const actor =
+        process &&
+        registrationActors(process).find((item) => item.value === value.actorId)
+      if (!actor) {
+        setRequestError(
+          new Error('El sujeto de registro ya no está disponible.'),
+        )
+        return
+      }
       const payload = {
-        electoral_process_id: Number(value.processId),
+        electoral_process_id: process.id,
       } as const
 
       await mutation.mutateAsync(
@@ -731,10 +743,22 @@ export function buildRegistrationScopeGroups(
     (assignment) =>
       assignment.registration_modality !== 'legislative_district_formula',
   )
+  const access =
+    actor.type === 'alliance'
+      ? allianceCaptureAccess(process, actor.id)
+      : undefined
 
   return [
     ...buildLegislativeScopeGroups(process, legislativeAssignments, actor),
-    ...buildAssignedScopeGroups(process, otherAssignments, actor.type),
+    ...buildAssignedScopeGroups(
+      process,
+      access?.hasDelegation
+        ? otherAssignments.filter((assignment) =>
+            access.capturePartyIds.has(assignment.political_party_id),
+          )
+        : otherAssignments,
+      actor.type,
+    ),
   ]
 }
 
@@ -754,9 +778,10 @@ function buildLegislativeScopeGroups(
     actor.type === 'political_party'
       ? process.political_parties.find((party) => party.id === actor.id)
       : undefined
-  const accessiblePartyIds = new Set(
-    process.political_parties.map((party) => party.id),
-  )
+  const accessiblePartyIds =
+    actor.type === 'alliance'
+      ? allianceCaptureAccess(process, actor.id).capturePartyIds
+      : new Set(process.political_parties.map((party) => party.id))
 
   return [...contests.entries()].map(([contestId, contestAssignments]) => {
     const contest = contestAssignments[0]
@@ -1090,15 +1115,21 @@ function initials(value: string): string {
     .toLocaleUpperCase('es-MX')
 }
 
-function registrationActors(
+export function registrationActors(
   process: SircContext['processes'][number],
 ): RegistrationActor[] {
   const alliances = new Map<number, RegistrationActor>()
   for (const assignment of process.nomination_assignments) {
-    if (!alliances.has(assignment.alliance_id)) {
+    if (
+      !alliances.has(assignment.alliance_id) &&
+      allianceCaptureAccess(
+        process,
+        assignment.alliance_id,
+      ).capturePartyIds.has(assignment.political_party_id)
+    ) {
       alliances.set(assignment.alliance_id, {
         value: `alliance:${assignment.alliance_id}`,
-        label: `Convenio · ${assignment.alliance_name}`,
+        label: assignment.alliance_name,
         type: 'alliance',
         id: assignment.alliance_id,
       })

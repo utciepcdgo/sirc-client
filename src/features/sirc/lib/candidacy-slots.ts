@@ -6,6 +6,7 @@ import type {
   SircNominationAssignment,
   SircProcess,
 } from '#/features/sirc/types/context.types'
+import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
 
 export type CandidacySlot = {
   key: string
@@ -311,26 +312,27 @@ export function registrationRoleAccess(
       assignment.list_position === registration.list_position,
   )
 
+  if (application.alliance_id !== null) {
+    const { capturePartyIds } = allianceCaptureAccess(
+      process,
+      application.alliance_id,
+    )
+
+    return requiredRoles.map((role) => {
+      const assignment = assignments.find((item) => item.member_role === role)
+
+      return {
+        role,
+        canCapture:
+          assignment !== undefined &&
+          capturePartyIds.has(assignment.political_party_id),
+        assignedPartyId: assignment?.political_party_id ?? null,
+        assignedPartyName: assignment?.political_party_name ?? null,
+      }
+    })
+  }
+
   if (assignments.length === 0 || application.political_party_id === null) {
-    if (assignments.length > 0 && application.alliance_id !== null) {
-      const accessiblePoliticalPartyIds = new Set(
-        process.political_parties.map((party) => party.id),
-      )
-
-      return requiredRoles.map((role) => {
-        const assignment = assignments.find((item) => item.member_role === role)
-
-        return {
-          role,
-          canCapture:
-            assignment !== undefined &&
-            accessiblePoliticalPartyIds.has(assignment.political_party_id),
-          assignedPartyId: assignment?.political_party_id ?? null,
-          assignedPartyName: assignment?.political_party_name ?? null,
-        }
-      })
-    }
-
     return requiredRoles.map((role) => ({
       role,
       canCapture: true,

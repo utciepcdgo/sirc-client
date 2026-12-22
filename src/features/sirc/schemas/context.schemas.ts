@@ -29,6 +29,7 @@ export const sircNominationAssignmentSchema = z.object({
   id: z.number(),
   alliance_id: z.number(),
   alliance_name: z.string(),
+  alliance_party_ids: z.array(z.number()).optional(),
   electoral_contest_id: z.number(),
   election_name: z.string(),
   political_party_id: z.number(),
@@ -77,6 +78,15 @@ export const sircProcessSchema = z.object({
   districts: z.array(sircDistrictSchema),
   common_candidacies: z.array(sircCommonCandidacySchema).optional(),
   nomination_assignments: z.array(sircNominationAssignmentSchema).default([]),
+  alliance_capture_grants: z
+    .array(
+      z.object({
+        alliance_id: z.number(),
+        political_party_id: z.number(),
+        can_submit: z.boolean(),
+      }),
+    )
+    .optional(),
 })
 
 export const sircAssignmentSchema = z.object({

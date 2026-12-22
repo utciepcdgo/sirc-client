@@ -122,6 +122,8 @@ export function ApplicationMemberDetailsForm({
       officeType: registration.office_type,
       electoralDistrictId: registration.electoral_district_id,
       municipalityId: registration.municipality_id,
+      allianceId: application.alliance_id,
+      listPosition: registration.list_position,
       memberRole: member.role,
     }),
   )

@@ -2,6 +2,7 @@ import { useSuspenseQuery } from '@tanstack/react-query'
 import { createFileRoute, notFound } from '@tanstack/react-router'
 
 import { applicationDraftQueryOptions } from '#/features/sirc/api/applications.api'
+import { sircContextQueryOptions } from '#/features/sirc/api/context.api'
 import { ApplicationDraftOverview } from '#/features/sirc/components/applications/application-draft-overview'
 
 export const Route = createFileRoute('/_portal/solicitudes/$applicationId')({
@@ -24,7 +25,11 @@ export const Route = createFileRoute('/_portal/solicitudes/$applicationId')({
 
 function ApplicationDraftPage() {
   const { applicationId } = Route.useParams()
-  const { sircContext, user } = Route.useRouteContext()
+  const { user } = Route.useRouteContext()
+  const { data: sircContext } = useSuspenseQuery({
+    ...sircContextQueryOptions(),
+    refetchOnWindowFocus: 'always',
+  })
   const application = useSuspenseQuery(
     applicationDraftQueryOptions(Number(applicationId)),
   ).data

@@ -95,6 +95,9 @@ function page(
     manage?: boolean
     readOnly?: boolean
     individual?: boolean
+    grants?: Array<{ political_party_id: number; can_submit: boolean }>
+    alsoDirect?: boolean
+    noSubmitPermission?: boolean
   } = {},
 ) {
   const capturedRoles = options.capturedRoles ?? []
@@ -190,6 +193,7 @@ function page(
           permissions: [
             'sirc-access',
             ...(options.readOnly ? [] : ['sirc-candidacy-edit']),
+            ...(options.noSubmitPermission ? [] : ['sirc-candidacy-submit']),
             ...(options.manage ? ['sirc-process-manage'] : []),
           ],
         }}
@@ -198,6 +202,14 @@ function page(
           processes: context.processes.map((process) => ({
             ...process,
             status: substitution ? 'closed' : process.status,
+            political_parties:
+              options.grants && !options.alsoDirect
+                ? []
+                : process.political_parties,
+            alliance_capture_grants: options.grants?.map((grant) => ({
+              alliance_id: 9,
+              ...grant,
+            })),
             nomination_assignments: alliance
               ? [
                   siglado,
@@ -220,6 +232,69 @@ function page(
 }
 
 describe('vista de solicitudes', () => {
+  it('una delegación parcial permite capturar su carácter, sin presentar ni acceder a documentos compartidos', () => {
+    const html = page('draft', undefined, false, {
+      shared: 'common_candidacy',
+      grants: [{ political_party_id: 1, can_submit: true }],
+    })
+    expect(html).toContain('0 de 1 integrante capturado')
+    expect(html).toContain('>Capturar<')
+    expect(html).not.toContain('Presentar solicitud')
+    expect(html).not.toContain('Documentos de la solicitud')
+    expect(html).not.toContain('Cumplimiento')
+  })
+
+  it('separa los documentos compartidos de la presentación', () => {
+    const grants = [
+      { political_party_id: 1, can_submit: true },
+      { political_party_id: 2, can_submit: false },
+    ]
+    const html = page('draft', undefined, false, {
+      shared: 'partial_coalition',
+      grants,
+    })
+    expect(html).toContain('0 de 2 integrantes capturados')
+    expect(html).toContain('Documentos de la solicitud')
+    expect(html).not.toContain('Presentar solicitud')
+    expect(
+      page('draft', undefined, false, {
+        shared: 'partial_coalition',
+        grants: grants.map((grant) => ({ ...grant, can_submit: true })),
+      }),
+    ).toContain('Presentar solicitud')
+  })
+
+  it('ni el acceso directo al convenio ni el acceso completo sustituyen el permiso de presentar', () => {
+    const mixed = page('draft', undefined, false, {
+      shared: 'partial_coalition',
+      grants: [{ political_party_id: 2, can_submit: false }],
+      alsoDirect: true,
+    })
+    expect(mixed).toContain('0 de 2 integrantes capturados')
+    expect(mixed).not.toContain('Presentar solicitud')
+    expect(
+      page('draft', undefined, false, { noSubmitPermission: true }),
+    ).not.toContain('Presentar solicitud')
+  })
+
+  it('ofrece el acuse solo con acceso al expediente completo y evita enlaces de revisión no autorizados', () => {
+    const captureGrants = [
+      { political_party_id: 1, can_submit: false },
+      { political_party_id: 2, can_submit: false },
+    ]
+    const html = page('under_review', 'SIRC-42', false, {
+      shared: 'partial_coalition',
+      grants: captureGrants,
+    })
+    expect(html).toContain('Consultar acuse')
+    expect(html).not.toContain('Ver expediente')
+    expect(
+      page('under_review', 'SIRC-42', false, {
+        shared: 'partial_coalition',
+        grants: captureGrants.slice(0, 1),
+      }),
+    ).not.toContain('Consultar acuse')
+  })
   it('muestra el avance, las pestañas y la acción de presentación en el borrador', () => {
     const html = page('draft')
     expect(html).toContain('0 de 2 integrantes capturados')

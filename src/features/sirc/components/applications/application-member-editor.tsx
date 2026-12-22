@@ -97,24 +97,34 @@ export function ApplicationMemberEditor({
   process,
   canEdit,
   canRemoveRegistration,
+  canAccessSharedDocuments,
+  canViewDossier,
 }: {
   application: ApplicationDraft
   registration: Registration
   process: SircProcess
   canEdit: boolean
   canRemoveRegistration: boolean
+  canAccessSharedDocuments: boolean
+  canViewDossier: boolean
 }) {
   const [activeEditor, setActiveEditor] = useState<{
     role: MemberRole
     mode: 'details' | 'documents'
     initialStep: number
   } | null>(null)
-  const activeRole = activeEditor?.role ?? null
   const municipalitiesQuery = useQuery({
     ...municipalitiesQueryOptions(),
     enabled: registration.municipality_id !== null,
   })
   const accesses = registrationRoleAccess(application, registration, process)
+  const activeRole =
+    canEdit &&
+    accesses.some(
+      ({ role, canCapture }) => canCapture && role === activeEditor?.role,
+    )
+      ? (activeEditor?.role ?? null)
+      : null
   const territory = registrationTerritory(
     registration,
     process,
@@ -161,9 +171,10 @@ export function ApplicationMemberEditor({
 
         <ul className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
           {accesses.map((access) => {
-            const member = registration.members.find(
-              (item) => item.role === access.role,
-            )
+            const member =
+              canViewDossier || access.canCapture
+                ? registration.members.find((item) => item.role === access.role)
+                : undefined
             const isComplete = member
               ? isMemberInformationComplete(member)
               : false
@@ -245,7 +256,7 @@ export function ApplicationMemberEditor({
           })}
         </ul>
 
-        {registration.supersedes ? (
+        {registration.supersedes && canViewDossier ? (
           <Button
             variant="outline"
             size="sm"
@@ -276,7 +287,7 @@ export function ApplicationMemberEditor({
             isSubstitution={registration.registration_type === 'substitution'}
           />
         ) : null}
-        {!canEdit ? (
+        {!canEdit && canViewDossier ? (
           <Button
             variant="outline"
             size="sm"
@@ -300,7 +311,7 @@ export function ApplicationMemberEditor({
       </div>
 
       <Dialog
-        open={activeEditor !== null}
+        open={activeRole !== null}
         onOpenChange={(open) => {
           if (!open) setActiveEditor(null)
         }}
@@ -330,6 +341,7 @@ export function ApplicationMemberEditor({
                 registration={registration}
                 member={activeMember}
                 process={process}
+                canAccessSharedDocuments={canAccessSharedDocuments}
                 onClose={() => setActiveEditor(null)}
               />
             ) : activeMember ? (
@@ -349,6 +361,7 @@ export function ApplicationMemberEditor({
                 application={application}
                 registration={registration}
                 role={activeRole}
+                allowIdentitySuggestion={canViewDossier}
                 onCancel={() => setActiveEditor(null)}
                 onSaved={() =>
                   setActiveEditor({
@@ -370,12 +383,14 @@ function CandidateIdentityForm({
   application,
   registration,
   role,
+  allowIdentitySuggestion,
   onCancel,
   onSaved,
 }: {
   application: ApplicationDraft
   registration: Registration
   role: MemberRole
+  allowIdentitySuggestion: boolean
   onCancel: () => void
   onSaved: () => void
 }) {
@@ -524,6 +539,7 @@ function CandidateIdentityForm({
     curp?: string
     elector_key?: string
   }) {
+    if (!allowIdentitySuggestion) return
     try {
       const suggestion = await identitySuggestionMutation.mutateAsync({
         applicationId: application.id,

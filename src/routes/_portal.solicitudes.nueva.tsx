@@ -1,8 +1,10 @@
 import { Link, Navigate, createFileRoute } from '@tanstack/react-router'
+import { useSuspenseQuery } from '@tanstack/react-query'
 import { ArrowLeftIcon } from 'lucide-react'
 
 import { Button } from '#/components/ui/button'
 import { ApplicationCreateForm } from '#/features/sirc/components/applications/application-create-form'
+import { sircContextQueryOptions } from '#/features/sirc/api/context.api'
 
 export const Route = createFileRoute('/_portal/solicitudes/nueva')({
   head: () => ({
@@ -12,7 +14,11 @@ export const Route = createFileRoute('/_portal/solicitudes/nueva')({
 })
 
 function NewApplicationPage() {
-  const { user, sircContext } = Route.useRouteContext()
+  const { user } = Route.useRouteContext()
+  const { data: sircContext } = useSuspenseQuery({
+    ...sircContextQueryOptions(),
+    refetchOnWindowFocus: 'always',
+  })
   const mayCreate =
     user.roles.includes('admin') ||
     user.permissions.includes('sirc-candidacy-create')

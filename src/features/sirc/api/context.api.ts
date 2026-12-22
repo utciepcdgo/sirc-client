@@ -33,6 +33,8 @@ export const sircQueryKeys = {
     officeType: string
     electoralDistrictId?: number | null
     municipalityId?: number | null
+    allianceId?: number | null
+    listPosition?: number | null
     memberRole: string
   }) => [...sircQueryKeys.all, 'form-schema', context] as const,
   contests: (processId: number) =>

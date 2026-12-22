@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   buildRegistrationScopeGroups,
+  registrationActors,
   registrationScopeAssignments,
 } from '#/features/sirc/components/applications/application-create-form'
 import { sircProcessSchema } from '#/features/sirc/schemas/context.schemas'
+import { assignedCandidacySlots } from '#/features/sirc/lib/candidacy-slots'
+import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
 
 const process = sircProcessSchema.parse({
   id: 1,
@@ -140,6 +143,46 @@ const allianceActor = {
 }
 
 describe('new application registration scope', () => {
+  it('offers only delegated agreements and their siglado, without direct party access', () => {
+    const delegated = sircProcessSchema.parse({
+      ...process,
+      political_parties: [],
+      alliance_capture_grants: [
+        { alliance_id: 5, political_party_id: 10, can_submit: false },
+      ],
+      nomination_assignments: [
+        ...process.nomination_assignments,
+        {
+          ...process.nomination_assignments[0],
+          id: 100,
+          alliance_id: 99,
+          alliance_name: 'Otro convenio',
+        },
+      ],
+    })
+    expect(registrationActors(delegated).map((actor) => actor.value)).toEqual([
+      'alliance:5',
+    ])
+    expect(
+      assignedCandidacySlots(
+        delegated,
+        [...allianceCaptureAccess(delegated, 5).capturePartyIds],
+        5,
+      ),
+    ).toMatchObject([{ electoralDistrictId: 1, roles: ['primary'] }])
+
+    const [group] = buildRegistrationScopeGroups(
+      delegated,
+      registrationScopeAssignments(delegated, allianceActor),
+      allianceActor,
+    )
+    expect(
+      group.demarcations.map(({ availability }) => availability?.available),
+    ).toEqual([true, false, false, false, false])
+    expect(registrationActors(process).map((actor) => actor.value)).toContain(
+      'political_party:10',
+    )
+  })
   it('keeps the complete shared formula visible to a participating party', () => {
     const assignments = registrationScopeAssignments(process, partyActor)
 

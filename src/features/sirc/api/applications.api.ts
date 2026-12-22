@@ -256,6 +256,12 @@ export async function getApplicationFormSchema(
   if (normalized.municipalityId != null) {
     search.set('municipality_id', String(normalized.municipalityId))
   }
+  if (normalized.allianceId != null) {
+    search.set('alliance_id', String(normalized.allianceId))
+  }
+  if (normalized.listPosition != null) {
+    search.set('list_position', String(normalized.listPosition))
+  }
 
   const response = await apiRequest<unknown>(
     `/api/sirc/processes/${normalized.processId}/form-schema?${search.toString()}`,

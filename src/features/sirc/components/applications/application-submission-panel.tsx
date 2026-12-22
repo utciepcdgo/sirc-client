@@ -20,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
 import { FieldGroup } from '#/components/ui/field'
 import { Separator } from '#/components/ui/separator'
+import { Skeleton } from '#/components/ui/skeleton'
 import {
   Sheet,
   SheetClose,
@@ -55,11 +56,13 @@ export function ApplicationSubmissionPanel({
   application,
   process,
   canEdit,
+  canPresent,
   actorName,
 }: {
   application: ApplicationDraft
   process: SircProcess | undefined
   canEdit: boolean
+  canPresent: boolean
   actorName: string
 }) {
   const queryClient = useQueryClient()
@@ -89,6 +92,7 @@ export function ApplicationSubmissionPanel({
     mutationFn: () => prevalidateApplication(application.id),
     onSuccess: (result) =>
       setValidation({ result, revision: documentRevision }),
+    onError: refreshPermissions,
   })
   const submissionMutation = useMutation({
     mutationFn: (idempotencyKey: string) =>
@@ -106,7 +110,18 @@ export function ApplicationSubmissionPanel({
       })
       toast.success(`Solicitud ${submitted.folio} presentada.`)
     },
+    onError: refreshPermissions,
   })
+  function refreshPermissions(error: unknown) {
+    if (
+      typeof error === 'object' &&
+      error !== null &&
+      'status' in error &&
+      error.status === 403
+    ) {
+      void queryClient.invalidateQueries({ queryKey: sircQueryKeys.context() })
+    }
+  }
 
   if (application.status !== 'draft') {
     return (
@@ -138,12 +153,19 @@ export function ApplicationSubmissionPanel({
       ))
   const maySubmit =
     canEdit &&
+    canPresent &&
     mayPresentInStage &&
     prevalidation?.valid === true &&
     !submissionMutation.isPending
 
-  return (
-    <div className="flex min-w-0 flex-col gap-5 @container/documents">
+  const sharedDocuments = (
+    <>
+      {documentRequirementsQuery.isPending && (
+        <div role="status">
+          <span className="sr-only">Cargando documentos de la solicitud…</span>
+          <Skeleton className="h-24 w-full" />
+        </div>
+      )}
       {applicationDocumentRequirements.length > 0 ? (
         <FieldGroup
           data-sirc-submission-documents=""
@@ -168,6 +190,21 @@ export function ApplicationSubmissionPanel({
           ))}
         </FieldGroup>
       ) : null}
+      <ApiErrorAlert error={documentRequirementsQuery.error} />
+    </>
+  )
+
+  if (!canPresent) {
+    return (
+      <div className="flex min-w-0 flex-col gap-5 @container/documents">
+        {sharedDocuments}
+      </div>
+    )
+  }
+
+  return (
+    <div className="flex min-w-0 flex-col gap-5 @container/documents">
+      {sharedDocuments}
 
       <ApiErrorAlert
         error={prevalidationMutation.error ?? submissionMutation.error}

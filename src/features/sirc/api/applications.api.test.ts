@@ -287,6 +287,24 @@ describe('application editor API contract', () => {
     )
   })
 
+  it('sends the convenio and positional siglado when requesting a delegated form', async () => {
+    apiRequestMock.mockResolvedValue({ success: true, data: formSchemaFixture })
+    await getApplicationFormSchema({
+      processId: 7,
+      electionId: 12,
+      registrationModality: 'municipal_slate',
+      officeType: 'municipal_councilor',
+      municipalityId: 4,
+      listPosition: 3,
+      allianceId: 9,
+      memberRole: 'substitute',
+    })
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/sirc/processes/7/form-schema?election_id=12&registration_modality=municipal_slate&office_type=municipal_councilor&member_role=substitute&municipality_id=4&alliance_id=9&list_position=3',
+      { signal: undefined },
+    )
+  })
+
   it('validates and sends an aggregate draft patch', async () => {
     apiRequestMock.mockResolvedValue({
       success: true,

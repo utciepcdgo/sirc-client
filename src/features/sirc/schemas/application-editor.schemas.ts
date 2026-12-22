@@ -116,6 +116,8 @@ export const applicationFormSchemaParamsSchema = z
     officeType: candidacyOfficeTypeSchema,
     electoralDistrictId: z.number().int().positive().nullable().optional(),
     municipalityId: z.number().int().positive().nullable().optional(),
+    allianceId: z.number().int().positive().nullable().optional(),
+    listPosition: z.number().int().positive().nullable().optional(),
     memberRole: candidacyMemberRoleSchema,
   })
   .strict()

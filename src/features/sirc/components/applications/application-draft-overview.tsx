@@ -41,6 +41,7 @@ import { ApplicationCompliancePanel } from '#/features/sirc/components/applicati
 import { ApplicationMemberEditor } from '#/features/sirc/components/applications/application-member-editor'
 import { ApplicationSubmissionPanel } from '#/features/sirc/components/applications/application-submission-panel'
 import { applicationComplianceQueryOptions } from '#/features/sirc/api/applications.api'
+import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
 import { ApplicationStatusBadge } from '#/features/sirc/lib/application-status'
 import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
 import { registrationActor } from '#/features/sirc/lib/registration-actor'
@@ -97,16 +98,39 @@ export function ApplicationDraftOverview({
   user: Pick<AuthUser, 'roles' | 'permissions'>
 }) {
   const [isAddingCandidacy, setIsAddingCandidacy] = useState(false)
-  const { data: compliance } = useQuery(
-    applicationComplianceQueryOptions(application.id),
-  )
   const process = context.processes.find(
     (item) => item.id === application.electoral_process_id,
   )
+  const access =
+    process && application.alliance_id !== null
+      ? allianceCaptureAccess(process, application.alliance_id)
+      : undefined
+  const managesProcess =
+    user.roles.includes('admin') ||
+    user.permissions.includes('sirc-process-manage')
+  const hasDirectAccess =
+    application.alliance_id === null ||
+    managesProcess ||
+    access?.canAccessDirectly === true
+  const canAccessSharedDocuments =
+    hasDirectAccess ||
+    (application.channel === 'online' &&
+      access?.canCaptureWholeApplication === true)
+  const { data: compliance } = useQuery({
+    ...applicationComplianceQueryOptions(application.id),
+    enabled: canAccessSharedDocuments,
+  })
   const actorName = registrationActorName(application, context)
-  const registrationGroups = groupRegistrationsByOffice(
-    application.registrations,
-  )
+  const visibleRegistrations = hasDirectAccess
+    ? application.registrations
+    : process
+      ? application.registrations.filter((registration) =>
+          registrationRoleAccess(application, registration, process).some(
+            (item) => item.canCapture,
+          ),
+        )
+      : []
+  const registrationGroups = groupRegistrationsByOffice(visibleRegistrations)
   const substitutionRegistration = application.registrations.find(
     (registration) => registration.registration_type === 'substitution',
   )
@@ -118,6 +142,10 @@ export function ApplicationDraftOverview({
   const canUseExceptionalWindow = isSubstitution && !isIndividualSubstitution
   const canEdit =
     application.status === 'draft' &&
+    (hasDirectAccess ||
+      (application.channel === 'online' &&
+        access?.hasDelegation === true &&
+        !isSubstitution)) &&
     (process?.status === 'open' ||
       (isSubstitution
         ? canUseExceptionalWindow && process?.status === 'closed'
@@ -134,13 +162,25 @@ export function ApplicationDraftOverview({
       ? allianceCaptureProgress(application, process)
       : compliance?.capture
   const hasReceipt =
-    application.status !== 'draft' && Boolean(application.folio)
+    application.status !== 'draft' &&
+    Boolean(application.folio) &&
+    canAccessSharedDocuments
+  const canPresent =
+    canEdit &&
+    (user.roles.includes('admin') ||
+      user.permissions.includes('sirc-candidacy-submit')) &&
+    (access?.hasDelegation
+      ? application.channel === 'online' && access.canSubmitWholeApplication
+      : hasDirectAccess)
+  const canEditSharedDocuments = canEdit && canAccessSharedDocuments
   const presentationLabel = hasReceipt
     ? 'Consultar acuse'
-    : process?.status === 'open' ||
-        (canUseExceptionalWindow && process?.status === 'closed')
-      ? 'Presentar solicitud'
-      : 'Preparar presentación'
+    : !canPresent
+      ? 'Documentos de la solicitud'
+      : process?.status === 'open' ||
+          (canUseExceptionalWindow && process?.status === 'closed')
+        ? 'Presentar solicitud'
+        : 'Preparar presentación'
 
   return (
     <div className="content-stack">
@@ -187,13 +227,23 @@ export function ApplicationDraftOverview({
             <ArrowLeftIcon data-icon="inline-start" />
             Volver
           </Button>
-          {canEdit || hasReceipt ? (
-            <Dialog key={hasReceipt ? 'receipt' : 'presentation'}>
+          {canEditSharedDocuments || hasReceipt ? (
+            <Dialog
+              key={
+                hasReceipt
+                  ? 'receipt'
+                  : canPresent
+                    ? 'presentation'
+                    : 'documents'
+              }
+            >
               <DialogTrigger render={<Button type="button" />}>
                 {hasReceipt ? (
                   <FileSpreadsheetIcon data-icon="inline-start" />
-                ) : (
+                ) : canPresent ? (
                   <SendIcon data-icon="inline-start" />
+                ) : (
+                  <FolderOpenIcon data-icon="inline-start" />
                 )}
                 {presentationLabel}
               </DialogTrigger>
@@ -203,7 +253,9 @@ export function ApplicationDraftOverview({
                   <DialogDescription className="sr-only">
                     {hasReceipt
                       ? 'Comprobante y datos de la presentación.'
-                      : 'Documentos de la solicitud y revisión previa a la presentación.'}
+                      : canPresent
+                        ? 'Documentos de la solicitud y revisión previa a la presentación.'
+                        : 'Documentos compartidos por las candidaturas de la solicitud.'}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="min-h-0 overflow-y-auto px-5 py-4">
@@ -211,6 +263,7 @@ export function ApplicationDraftOverview({
                     application={application}
                     process={process}
                     canEdit={canEdit}
+                    canPresent={canPresent}
                     actorName={actorName}
                   />
                 </div>
@@ -235,7 +288,11 @@ export function ApplicationDraftOverview({
           </AlertDescription>
         </Alert>
       ) : canEdit ? (
-        <RegistrationSubjectAlert application={application} />
+        <RegistrationSubjectAlert
+          application={application}
+          delegated={access?.hasDelegation === true}
+          canPresent={canPresent}
+        />
       ) : null}
 
       {!isSubstitution || !canEdit ? (
@@ -268,9 +325,11 @@ export function ApplicationDraftOverview({
             <TabsTrigger value="candidaturas" className="px-3">
               Candidaturas
             </TabsTrigger>
-            <TabsTrigger value="cumplimiento" className="px-3">
-              Cumplimiento
-            </TabsTrigger>
+            {canAccessSharedDocuments && (
+              <TabsTrigger value="cumplimiento" className="px-3">
+                Cumplimiento
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
         <TabsContent value="candidaturas" className="min-w-0">
@@ -280,15 +339,15 @@ export function ApplicationDraftOverview({
                 <div>
                   <CardTitle className="text-base">Candidaturas</CardTitle>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    {application.registrations.length}{' '}
-                    {application.registrations.length === 1
+                    {visibleRegistrations.length}{' '}
+                    {visibleRegistrations.length === 1
                       ? 'registro integrado'
                       : 'registros integrados'}
                   </p>
                 </div>
                 {canEdit &&
                 !isSubstitution &&
-                application.registrations.length > 0 ? (
+                visibleRegistrations.length > 0 ? (
                   <Button size="sm" onClick={() => setIsAddingCandidacy(true)}>
                     <PlusIcon data-icon="inline-start" />
                     Agregar
@@ -297,7 +356,7 @@ export function ApplicationDraftOverview({
               </div>
             </CardHeader>
             <CardContent className="px-0">
-              {application.registrations.length === 0 ? (
+              {visibleRegistrations.length === 0 ? (
                 <Empty className="border-0 py-12">
                   <EmptyHeader>
                     <EmptyMedia variant="icon">
@@ -336,6 +395,8 @@ export function ApplicationDraftOverview({
                             registration={registration}
                             process={process}
                             canEdit={canEdit}
+                            canAccessSharedDocuments={canAccessSharedDocuments}
+                            canViewDossier={hasDirectAccess}
                             canRemoveRegistration={canRemoveRegistration}
                           />
                         ))}
@@ -348,24 +409,26 @@ export function ApplicationDraftOverview({
           </Card>
         </TabsContent>
 
-        <TabsContent value="cumplimiento" className="min-w-0">
-          <ApplicationCompliancePanel
-            applicationId={application.id}
-            directPartyId={application.political_party_id}
-            shared={application.alliance_id !== null}
-            lockVersion={application.lock_version}
-            territoryByRegistration={
-              process
-                ? new Map(
-                    application.registrations.map((registration) => [
-                      registration.id,
-                      registrationTerritory(registration, process).label,
-                    ]),
-                  )
-                : undefined
-            }
-          />
-        </TabsContent>
+        {canAccessSharedDocuments && (
+          <TabsContent value="cumplimiento" className="min-w-0">
+            <ApplicationCompliancePanel
+              applicationId={application.id}
+              directPartyId={application.political_party_id}
+              shared={application.alliance_id !== null}
+              lockVersion={application.lock_version}
+              territoryByRegistration={
+                process
+                  ? new Map(
+                      application.registrations.map((registration) => [
+                        registration.id,
+                        registrationTerritory(registration, process).label,
+                      ]),
+                    )
+                  : undefined
+              }
+            />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   )
@@ -394,8 +457,12 @@ function allianceCaptureProgress(
 
 function RegistrationSubjectAlert({
   application,
+  delegated,
+  canPresent,
 }: {
   application: ApplicationDraft
+  delegated: boolean
+  canPresent: boolean
 }) {
   if (application.alliance_id !== null) {
     const isCommonCandidacy = application.alliance?.type === 'common_candidacy'
@@ -404,14 +471,20 @@ function RegistrationSubjectAlert({
       <Alert className="border-information/30 bg-information/10">
         <HandshakeIcon aria-hidden="true" />
         <AlertTitle>
-          {isCommonCandidacy
-            ? 'Siglado de la candidatura común'
-            : 'Solicitud compartida de coalición'}
+          {delegated
+            ? 'Captura por convenio'
+            : isCommonCandidacy
+              ? 'Siglado de la candidatura común'
+              : 'Solicitud compartida de coalición'}
         </AlertTitle>
         <AlertDescription>
-          {isCommonCandidacy
-            ? 'Capture los cargos y caracteres que le corresponden según el siglado aprobado.'
-            : 'Admite los cargos y caracteres asignados al Partido Politico en el siglado aprobado.'}
+          {delegated
+            ? canPresent
+              ? 'Incluye los cargos y caracteres siglados a los partidos autorizados.'
+              : 'Incluye los cargos y caracteres siglados a los partidos autorizados. La cuenta no puede presentar esta solicitud.'
+            : isCommonCandidacy
+              ? 'Capture los cargos y caracteres que le corresponden según el siglado aprobado.'
+              : 'Admite los cargos y caracteres asignados al Partido Politico en el siglado aprobado.'}
         </AlertDescription>
       </Alert>
     )
