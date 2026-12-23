@@ -43,6 +43,12 @@ export function ApplicationMemberDocumentsForm({
   const memberContract = registrationContract?.members.find(
     (item) => item.member_id === member.id,
   )
+  const registrationRequirements =
+    registrationContract?.requirements.filter(
+      (requirement) => requirement.type !== 'statutory_selection_certificate',
+    ) ?? []
+  const hasRegistrationDocuments =
+    canAccessSharedDocuments && registrationRequirements.length > 0
 
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
@@ -57,21 +63,17 @@ export function ApplicationMemberDocumentsForm({
 
         {requirementsQuery.isPending ? <DocumentRequirementsSkeleton /> : null}
 
-        {canAccessSharedDocuments &&
-        registrationContract &&
-        registrationContract.requirements.length > 0 ? (
+        {hasRegistrationDocuments ? (
           <DocumentRequirementGroup
             legend="Documentos de la candidatura"
             description="Se cargan una sola vez por candidatura."
-            requirements={registrationContract.requirements}
+            requirements={registrationRequirements}
             documents={registration.documents}
             applicationId={application.id}
           />
         ) : null}
 
-        {canAccessSharedDocuments && registrationContract && memberContract ? (
-          <Separator />
-        ) : null}
+        {hasRegistrationDocuments && memberContract ? <Separator /> : null}
 
         {memberContract ? (
           <DocumentRequirementGroup

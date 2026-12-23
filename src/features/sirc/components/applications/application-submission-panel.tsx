@@ -18,7 +18,6 @@ import { toast } from 'sonner'
 
 import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import { Button } from '#/components/ui/button'
-import { FieldGroup } from '#/components/ui/field'
 import { Separator } from '#/components/ui/separator'
 import { Skeleton } from '#/components/ui/skeleton'
 import {
@@ -40,7 +39,7 @@ import {
   submitApplication,
 } from '#/features/sirc/api/applications.api'
 import { sircQueryKeys } from '#/features/sirc/api/context.api'
-import { ApplicationDocumentUploader } from '#/features/sirc/components/applications/application-document-uploader'
+import { ApplicationPresentationDocuments } from '#/features/sirc/components/applications/application-presentation-documents'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
 import { prevalidationIssueMessage } from '#/features/sirc/lib/application-prevalidation'
 import { getApplicationStatusMeta } from '#/features/sirc/lib/application-status'
@@ -135,8 +134,6 @@ export function ApplicationSubmissionPanel({
 
   const prevalidation =
     validation?.revision === documentRevision ? validation.result : null
-  const applicationDocumentRequirements =
-    documentRequirementsQuery.data?.application ?? []
   const issues = prevalidation?.issues ?? []
   const observations = prevalidation?.observations ?? []
   const isSubstitution =
@@ -166,29 +163,14 @@ export function ApplicationSubmissionPanel({
           <Skeleton className="h-24 w-full" />
         </div>
       )}
-      {applicationDocumentRequirements.length > 0 ? (
-        <FieldGroup
-          data-sirc-submission-documents=""
-          className="grid grid-cols-1 items-start gap-4 @2xl/documents:grid-cols-2 [&>:only-child]:col-span-full"
-        >
-          {applicationDocumentRequirements.map((requirement) => (
-            <ApplicationDocumentUploader
-              key={requirement.type}
-              applicationId={application.id}
-              ownerType={requirement.owner_type}
-              ownerId={requirement.owner_id}
-              type={requirement.type}
-              label={requirement.label}
-              description={requirement.description}
-              required={requirement.required}
-              requirement={requirement.requirement}
-              documents={application.documents}
-              allowedFiles={requirement.allowed_files}
-              maxBytes={requirement.max_bytes}
-              disabled={!canEdit}
-            />
-          ))}
-        </FieldGroup>
+      {documentRequirementsQuery.data ? (
+        <ApplicationPresentationDocuments
+          key={application.id}
+          application={application}
+          contract={documentRequirementsQuery.data}
+          process={process}
+          canEdit={canEdit}
+        />
       ) : null}
       <ApiErrorAlert error={documentRequirementsQuery.error} />
     </>
