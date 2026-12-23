@@ -275,14 +275,18 @@ export function ApplicationMemberEditor({
             variant="outline"
             size="sm"
             className="shrink-0 self-start sm:self-center"
-            render={<Link
-              to="/solicitudes/$applicationId/candidaturas/$registrationId"
-              params={{
-                applicationId: String(registration.supersedes.registration_application_id),
-                registrationId: String(registration.supersedes.id),
-              }}
-              preload="intent"
-            />}
+            render={
+              <Link
+                to="/solicitudes/$applicationId/candidaturas/$registrationId"
+                params={{
+                  applicationId: String(
+                    registration.supersedes.registration_application_id,
+                  ),
+                  registrationId: String(registration.supersedes.id),
+                }}
+                preload="intent"
+              />
+            }
             nativeButton={false}
           >
             <FolderSearchIcon data-icon="inline-start" />

@@ -388,10 +388,7 @@ function SubmittedApplicationPanel({
       if (generated.status === 'ready') {
         toast.success('Acuse disponible.')
       } else {
-        toast.error(
-          generated.message ??
-            'No se pudo preparar el acuse.',
-        )
+        toast.error(generated.message ?? 'No se pudo preparar el acuse.')
       }
     },
   })

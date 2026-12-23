@@ -290,7 +290,9 @@ export function candidacyContextLabel(
   if (principle === 'proportional_representation') {
     const position = listPosition ? `, posición ${listPosition}` : ''
     const list = `Representación proporcional${position}`
-    return officeType === 'local_deputy' ? list : `${officeLabel(officeType)} · ${list}`
+    return officeType === 'local_deputy'
+      ? list
+      : `${officeLabel(officeType)} · ${list}`
   }
 
   return hasDistrict && officeType === 'local_deputy'
@@ -311,16 +313,16 @@ export function registrationRoleAccess(
     registration.substitution_target_role
       ? [registration.substitution_target_role]
       : registration.registration_modality === 'gubernatorial_candidacy'
-      ? ['primary']
-      : ['primary', 'substitute']
+        ? ['primary']
+        : ['primary', 'substitute']
   const assignments = process.nomination_assignments.filter(
     (assignment) =>
-      (application.alliance_id === null ||
-        assignment.alliance_id === application.alliance_id) &&
       !(
         application.alliance_id === null &&
         registration.registration_modality === 'legislative_proportional_list'
       ) &&
+      (application.alliance_id === null ||
+        assignment.alliance_id === application.alliance_id) &&
       assignment.electoral_contest_id === registration.electoral_contest_id &&
       assignment.registration_modality === registration.registration_modality &&
       assignment.office_type === registration.office_type &&

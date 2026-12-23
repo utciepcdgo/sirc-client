@@ -51,7 +51,10 @@ import {
   registrationTerritory,
 } from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
-import type { SircContext, SircProcess } from '#/features/sirc/types/context.types'
+import type {
+  SircContext,
+  SircProcess,
+} from '#/features/sirc/types/context.types'
 import type { AuthUser } from '#/features/auth/types/auth.types'
 
 type Registration = ApplicationDraft['registrations'][number]

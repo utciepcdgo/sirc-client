@@ -342,31 +342,32 @@ describe('vista de solicitudes', () => {
     ).toContain('1 de 2 integrantes capturados')
   })
 
-  it.each(['partial_coalition', 'flexible_coalition', 'total_coalition'] as const)(
-    'muestra el avance por siglado en %s',
-    (shared) => {
-      const html = page('draft', undefined, false, {
-        shared,
-        capturedRoles: ['substitute'],
-      })
+  it.each([
+    'partial_coalition',
+    'flexible_coalition',
+    'total_coalition',
+  ] as const)('muestra el avance por siglado en %s', (shared) => {
+    const html = page('draft', undefined, false, {
+      shared,
+      capturedRoles: ['substitute'],
+    })
 
-      expect(html).toContain('0 de 1 integrante capturado')
-      expect(html).toContain('Solicitud compartida de coalición')
-      expect(
-        page('draft', undefined, false, {
-          shared,
-          capturedRoles: ['primary', 'substitute'],
-        }),
-      ).toContain('1 de 1 integrante capturado')
-      expect(
-        page('draft', undefined, false, {
-          shared,
-          samePartyForBothRoles: true,
-          capturedRoles: ['primary'],
-        }),
-      ).toContain('1 de 2 integrantes capturados')
-    },
-  )
+    expect(html).toContain('0 de 1 integrante capturado')
+    expect(html).toContain('Solicitud compartida de coalición')
+    expect(
+      page('draft', undefined, false, {
+        shared,
+        capturedRoles: ['primary', 'substitute'],
+      }),
+    ).toContain('1 de 1 integrante capturado')
+    expect(
+      page('draft', undefined, false, {
+        shared,
+        samePartyForBothRoles: true,
+        capturedRoles: ['primary'],
+      }),
+    ).toContain('1 de 2 integrantes capturados')
+  })
 
   it('ofrece el acuse y el expediente de una solicitud en revisión, sin captura', () => {
     const html = page('under_review', 'SIRC-42')
@@ -378,7 +379,6 @@ describe('vista de solicitudes', () => {
     expect(html).not.toContain('Acciones del registro:')
   })
 
-  it('permite preparar y presentar una sustitución después del registro inicial', () => {
   it('muestra la posición y ambos caracteres de la Lista A sin asignar un distrito', () => {
     const html = page('draft', undefined, false, { proportional: true })
 
@@ -390,6 +390,7 @@ describe('vista de solicitudes', () => {
     expect(html).not.toContain('Distrito I')
   })
 
+  it('permite preparar y presentar una sustitución después del registro inicial', () => {
     const html = page('draft', undefined, true)
     expect(html).toContain('Presentar solicitud')
     expect(html).toContain('href="/solicitudes/17/candidaturas/23"')
