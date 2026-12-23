@@ -369,10 +369,13 @@ describe('application editor API contract', () => {
     })
 
     expect(result.lock_version).toBe(3)
-    expect(apiRequestMock).toHaveBeenCalledWith('/api/sirc/applications/41/draft', {
-      method: 'PATCH',
-      body: { lock_version: 2, remove_registration_ids: [81] },
-    })
+    expect(apiRequestMock).toHaveBeenCalledWith(
+      '/api/sirc/applications/41/draft',
+      {
+        method: 'PATCH',
+        body: { lock_version: 2, remove_registration_ids: [81] },
+      },
+    )
   })
 
   it('normalizes an omitted alliance relation to null in the draft', async () => {
