@@ -2,6 +2,10 @@
 
 Disponible: sustitución y corrección de datos por integrante durante el periodo de registro, incluso si la solicitud de origen sigue en revisión. Desde **Ver expediente** se puede iniciar cada acción y agregarla a un borrador compatible del mismo tipo. La corrección reutiliza los datos y documentos de la candidatura y conserva el folio de origen. El panel de revisión muestra los datos anteriores y propuestos y distingue los archivos actualizados de los que se deben cotejar de nuevo.
 
+En el SII, **Revisores → Capturas físicas → Registrar sustitución** permite localizar la candidatura de origen por folio, tanto si se presentó en línea como si se presentó físicamente. Se transcribe la recepción y la resolución físicas, sin cargar archivos ni abrir otra revisión. Para comprobar el plazo se usa la fecha y hora asentadas en el expediente, no la fecha en que el revisor realiza la captura. Después del cierre, el portal no presenta sustituciones: la vía física admite únicamente fallecimiento, inhabilitación, incapacidad o renuncia con las restricciones de los artículos 67 y 68 de los Lineamientos y 190 de la Ley Local.
+
+El nuevo folio conserva el vínculo entre la candidatura que entra y la que sale. La decisión favorable reemplaza solo ese carácter; una decisión desfavorable conserva vigente la candidatura anterior. El concentrado y su Excel incluyen el antecedente y el reemplazo; la base oficial conserva solo la versión vigente. El despliegue de esta ampliación reutiliza las tablas existentes y no requiere migraciones nuevas.
+
 Despliegue: en la versión nueva de `sii_api`, ejecutar `php artisan migrate --force` para aplicar las migraciones incrementales `2026_11_29_000001_link_individual_candidacy_substitutions` y `2026_11_29_000002_link_inherited_sirc_documents`. No se reescriben los registros históricos ni se copian objetos en S3. Si el entorno usa caché de rutas, regenerarlo con `php artisan route:cache` para habilitar la ruta de correcciones. Publicar después los clientes compatibles.
 
 ## Flujo propuesto

@@ -94,6 +94,9 @@ const substitutionSummarySchema = z.object({
   origin_application_id: z.number().int().positive().optional(),
   replacement_registration_id: z.number().int().positive(),
   replacement_application_id: z.number().int().positive(),
+  replacement_channel: z.enum(['online', 'physical']).optional(),
+  replacement_folio: z.string().nullish(),
+  replacement_name: z.string().nullish(),
   requested_at: z.string(),
   resolved_at: z.string().nullable(),
 })

@@ -80,6 +80,22 @@ export function FormulaSubstitutionAction({
 }
 
 export function CandidacyChangeLink({ change }: { change: DossierChange }) {
+  if (change.replacement_channel === 'physical') {
+    const label =
+      change.status === 'approved'
+        ? change.replacement_name
+          ? `Sustituida por ${change.replacement_name}`
+          : 'Sustituida mediante recepción física'
+        : `Sustitución física no aprobada${change.replacement_name ? `: ${change.replacement_name}` : ''}`
+    return (
+      <p className="text-sm text-muted-foreground">
+        {[label, change.replacement_folio]
+          .filter(Boolean)
+          .join(' · ')}
+      </p>
+    )
+  }
+
   const applicationId = String(change.replacement_application_id)
   const label =
     change.cause === 'data_correction' ? 'Ver corrección' : 'Ver sustitución'

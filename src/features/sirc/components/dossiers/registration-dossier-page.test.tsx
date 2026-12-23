@@ -62,6 +62,7 @@ function dossierPage(
     proportional?: boolean
     historical?: boolean
     direct?: boolean
+    physicalReplacement?: boolean
   } = {},
 ) {
   const dossier = registrationDossierSchema.parse({
@@ -160,7 +161,18 @@ function dossierPage(
       documents: [],
       affirmative_actions: [],
     })),
-    substitution_history: options.pending ? [pending] : [],
+    substitution_history: options.physicalReplacement
+      ? [{
+          ...pending,
+          cause: 'renunciation',
+          status: 'approved',
+          replacement_channel: 'physical',
+          replacement_name: 'PERSONA ENTRANTE',
+          replacement_folio: 'FIS-7-000042',
+        }]
+      : options.pending
+        ? [pending]
+        : [],
     application_documents: [],
     registration_documents: [],
     requirements: [],
@@ -214,6 +226,12 @@ describe('expediente de candidatura', () => {
     expect(html).toContain('Corregir datos: Propietario, ANA PÉREZ VILLA')
     expect(html).not.toContain('Iniciar sustitución: Propietario, ANA PÉREZ')
     expect(html).toContain('Versión anterior · ANA PÉREZ')
+  })
+
+  it('identifica el reemplazo físico sin enlazar a un expediente que el portal no puede abrir', () => {
+    const html = dossierPage({ historical: true, physicalReplacement: true })
+    expect(html).toContain('Sustituida por PERSONA ENTRANTE · FIS-7-000042')
+    expect(html).not.toContain('href="/solicitudes/42/candidaturas/82"')
   })
 
   it('usa la posición de representación proporcional cuando no hay territorio y no repite el partido acreditado', () => {
