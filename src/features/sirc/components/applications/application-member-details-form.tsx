@@ -131,11 +131,12 @@ export function ApplicationMemberDetailsForm({
   const municipalitiesQuery = useQuery(municipalitiesQueryOptions())
   const details = member.details
   const person = member.person
-  const selectedAction = member.affirmative_actions.find(
-    (item) =>
-      item.affirmative_action_category_id ===
-      registration.claimed_affirmative_action_category_id,
-  )
+  const selectedAction =
+    member.affirmative_actions.find(
+      (item) =>
+        item.affirmative_action_category_id ===
+        registration.claimed_affirmative_action_category_id,
+    ) ?? member.affirmative_actions.at(0)
   const previousPeriod =
     typeof member.previous_election_data?.period === 'string'
       ? member.previous_election_data.period
@@ -174,8 +175,8 @@ export function ApplicationMemberDetailsForm({
       residenceStartedOn: normalizeDateOnly(
         details?.residence_started_on ?? '',
       ),
-      measureId: registration.claimed_affirmative_action_category_id
-        ? String(registration.claimed_affirmative_action_category_id)
+      measureId: selectedAction
+        ? String(selectedAction.affirmative_action_category_id)
         : 'none',
       genderId: selectedAction?.gender_id
         ? String(selectedAction.gender_id)
@@ -224,6 +225,26 @@ export function ApplicationMemberDetailsForm({
 
         const measureId =
           value.measureId === 'none' ? null : Number(value.measureId)
+        const genderId = value.genderId ? Number(value.genderId) : null
+        const previousMeasureId =
+          selectedAction?.affirmative_action_category_id ?? null
+        const savingCandidacy = step === formSteps.length - 1
+        const measureChanged =
+          savingCandidacy && measureId !== previousMeasureId
+        const declarationChanged =
+          measureChanged ||
+          (savingCandidacy &&
+            measureId !== null &&
+            genderId !== (selectedAction?.gender_id ?? null))
+        const otherActions = member.affirmative_actions.filter(
+          (action) =>
+            action.affirmative_action_category_id !== previousMeasureId &&
+            action.affirmative_action_category_id !== measureId,
+        )
+        const otherMemberAction = registration.members
+          .filter((entry) => entry.id !== member.id)
+          .flatMap((entry) => entry.affirmative_actions)
+          .at(0)
         const updatedDraft = await draftMutation.mutateAsync({
           applicationId: application.id,
           payload: {
@@ -239,7 +260,15 @@ export function ApplicationMemberDetailsForm({
                 sponsoring_party_id: registration.sponsoring_party_id,
                 proportional_list_id: registration.proportional_list_id,
                 list_position: registration.list_position,
-                claimed_affirmative_action_category_id: measureId,
+                ...(measureChanged
+                  ? {
+                      claimed_affirmative_action_category_id:
+                        measureId ??
+                        otherActions.at(0)?.affirmative_action_category_id ??
+                        otherMemberAction?.affirmative_action_category_id ??
+                        null,
+                    }
+                  : {}),
                 members: [
                   {
                     id: member.id,
@@ -249,16 +278,31 @@ export function ApplicationMemberDetailsForm({
                     previous_election_data: value.seeksConsecutiveElection
                       ? { period: value.previousElectionPeriod }
                       : null,
-                    affirmative_actions: measureId
-                      ? [
-                          {
-                            affirmative_action_category_id: measureId,
-                            gender_id: value.genderId
-                              ? Number(value.genderId)
-                              : null,
-                          },
-                        ]
-                      : [],
+                    ...(declarationChanged
+                      ? {
+                          affirmative_actions: [
+                            ...otherActions.map((action) => ({
+                              affirmative_action_category_id:
+                                action.affirmative_action_category_id,
+                              gender_id: action.gender_id ?? null,
+                              evidence_document_id:
+                                action.evidence_document_id ?? null,
+                            })),
+                            ...(measureId
+                              ? [
+                                  {
+                                    affirmative_action_category_id: measureId,
+                                    gender_id: genderId,
+                                    evidence_document_id: measureChanged
+                                      ? null
+                                      : (selectedAction?.evidence_document_id ??
+                                        null),
+                                  },
+                                ]
+                              : []),
+                          ],
+                        }
+                      : {}),
                     details:
                       step < 3
                         ? { occupation: value.occupation }
