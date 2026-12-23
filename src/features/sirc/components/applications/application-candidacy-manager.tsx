@@ -35,6 +35,7 @@ import {
   SelectValue,
 } from '#/components/ui/select'
 import { Spinner } from '#/components/ui/spinner'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
 import {
   electoralContestsQueryOptions,
   municipalitiesQueryOptions,
@@ -71,6 +72,9 @@ export function ApplicationCandidacyManager({
   const [submitted, setSubmitted] = useState(false)
   const [assignedSlotKey, setAssignedSlotKey] = useState('')
   const [contestId, setContestId] = useState('')
+  const [legislativePrinciple, setLegislativePrinciple] = useState<'mr' | 'rp'>(
+    'mr',
+  )
   const [electoralDistrictId, setElectoralDistrictId] = useState('')
   const [municipalityId, setMunicipalityId] = useState('')
   const [officeType, setOfficeType] = useState<CandidacyOfficeType>(
@@ -92,6 +96,7 @@ export function ApplicationCandidacyManager({
   )
   const availableAssignedSlots = assignedSlots.filter(
     (slot) =>
+      slot.registrationModality !== 'legislative_proportional_list' &&
       !application.registrations.some((registration) =>
         registrationOccupiesSlot(registration, slot),
       ),
@@ -120,35 +125,76 @@ export function ApplicationCandidacyManager({
     (contest) => String(contest.id) === contestId,
   )
   const isLegislative = selectedContest?.type === 'legislative'
+  const formulaCount =
+    selectedContest && politicalPartyId !== null
+      ? (process.proportional_lists?.find(
+          (list) =>
+            list.political_party_id === politicalPartyId &&
+            list.electoral_contest_id === selectedContest.id,
+        )?.expected_formulas ??
+        process.proportional_list_default_formulas ??
+        0)
+      : 0
+  const canChoosePrinciple = isLegislative && formulaCount > 0
+  const isProportional = canChoosePrinciple && legislativePrinciple === 'rp'
+  const requiresDistrict = isLegislative && !isProportional
+  const proportionalPositions = Array.from(
+    { length: isProportional ? formulaCount : 0 },
+    (_, index) => {
+      const position = index + 1
+      const occupied = application.registrations.some(
+        (registration) =>
+          registration.electoral_contest_id === selectedContest?.id &&
+          registration.registration_modality ===
+            'legislative_proportional_list' &&
+          registration.list_position === position,
+      )
+      return {
+        value: String(position),
+        label: occupied
+          ? `Posición ${position} (agregada)`
+          : `Posición ${position}`,
+        occupied,
+      }
+    },
+  )
+  const selectedProportionalPosition = proportionalPositions.find(
+    (position) => position.value === listPosition && !position.occupied,
+  )
   const isMunicipal = selectedContest?.type === 'municipal'
   const isCouncilor = isMunicipal && officeType === 'municipal_councilor'
   const selectedSlotContext =
     selectedContest &&
-    (!isLegislative || electoralDistrictId) &&
+    (!requiresDistrict || electoralDistrictId) &&
+    (!isProportional || selectedProportionalPosition) &&
     (!isMunicipal || municipalityId) &&
     (!isCouncilor || Number(listPosition) >= 1)
       ? {
           electoral_contest_id: selectedContest.id,
-          registration_modality: isLegislative
-            ? ('legislative_district_formula' as const)
-            : isMunicipal
-              ? ('municipal_slate' as const)
-              : ('gubernatorial_candidacy' as const),
+          registration_modality: isProportional
+            ? ('legislative_proportional_list' as const)
+            : isLegislative
+              ? ('legislative_district_formula' as const)
+              : isMunicipal
+                ? ('municipal_slate' as const)
+                : ('gubernatorial_candidacy' as const),
           office_type: isLegislative
             ? ('local_deputy' as const)
             : isMunicipal
               ? officeType
               : ('governor' as const),
-          electoral_district_id: isLegislative
+          electoral_district_id: requiresDistrict
             ? Number(electoralDistrictId)
             : null,
           municipality_id: isMunicipal ? Number(municipalityId) : null,
-          list_position: isCouncilor ? Number(listPosition) : null,
+          list_position:
+            isCouncilor || isProportional ? Number(listPosition) : null,
         }
       : null
-  const blockingAssignments = selectedSlotContext
-    ? allianceAssignmentsForSlot(allianceAssignments, selectedSlotContext)
-    : []
+  const blockingAssignments =
+    selectedSlotContext && !isProportional
+      ? allianceAssignmentsForSlot(allianceAssignments, selectedSlotContext)
+      : []
   const selectedSlotBlocked = blockingAssignments.length > 0
 
   const mutation = useMutation({
@@ -210,31 +256,8 @@ export function ApplicationCandidacyManager({
       return
     }
 
-    if (
-      !selectedContest ||
-      (isLegislative && !electoralDistrictId) ||
-      (isMunicipal && !municipalityId) ||
-      (isCouncilor && Number(listPosition) < 1)
-    ) {
-      return
-    }
-
-    const registrationModality = isLegislative
-      ? 'legislative_district_formula'
-      : isMunicipal
-        ? 'municipal_slate'
-        : 'gubernatorial_candidacy'
-    const selectedOffice = isLegislative
-      ? 'local_deputy'
-      : isMunicipal
-        ? officeType
-        : 'governor'
-    const selectedDistrictId = isLegislative
-      ? Number(electoralDistrictId)
-      : null
-    const selectedMunicipalityId = isMunicipal ? Number(municipalityId) : null
-    const selectedListPosition = isCouncilor ? Number(listPosition) : null
-    if (selectedSlotBlocked) return
+    if (!selectedSlotContext || selectedSlotBlocked) return
+    const { electoral_contest_id: electionId, ...slot } = selectedSlotContext
 
     mutation.mutate({
       applicationId: application.id,
@@ -242,25 +265,61 @@ export function ApplicationCandidacyManager({
         lock_version: application.lock_version,
         registrations: [
           {
-            election_id: selectedContest.id,
-            registration_modality: registrationModality,
-            office_type: selectedOffice,
-            electoral_district_id: selectedDistrictId,
-            municipality_id: selectedMunicipalityId,
+            ...slot,
+            election_id: electionId,
             sponsoring_party_id: politicalPartyId,
-            list_position: selectedListPosition,
           },
         ],
       },
     })
   }
 
+  const districtField = isLegislative ? (
+    <Field data-invalid={submitted && !electoralDistrictId}>
+      <FieldLabel htmlFor="electoralDistrictId">Distrito</FieldLabel>
+      <SearchableOptionCombobox
+        id="electoralDistrictId"
+        value={electoralDistrictId}
+        onValueChange={setElectoralDistrictId}
+        placeholder="Buscar distrito"
+        emptyLabel="Sin distritos disponibles."
+        triggerLabel="Mostrar distritos"
+        invalid={submitted && !electoralDistrictId}
+        options={districtOptions.map((district) => {
+          const assignments = allianceAssignmentsForSlot(allianceAssignments, {
+            electoral_contest_id: selectedContest.id,
+            registration_modality: 'legislative_district_formula',
+            office_type: 'local_deputy',
+            electoral_district_id: district.id,
+            municipality_id: null,
+            list_position: null,
+          })
+
+          return {
+            value: String(district.id),
+            label: district.roman_numeral
+              ? `Distrito ${district.roman_numeral}: ${district.name}`
+              : district.name,
+            disabled: assignments.length > 0,
+            note:
+              assignments.length > 0
+                ? `Reservado por ${assignments[0].alliance_name}`
+                : undefined,
+          }
+        })}
+      />
+      <FieldError>
+        {submitted && !electoralDistrictId ? 'Falta el distrito.' : null}
+      </FieldError>
+    </Field>
+  ) : null
+
   return (
     <>
       <DialogHeader className="shrink-0 px-5 py-4 pr-14">
         <DialogTitle>Agregar candidatura</DialogTitle>
         <DialogDescription>
-          Establece el cargo y la demarcación de la candidatura.
+          Incorpora un cargo, un distrito o una posición de Lista A al borrador.
         </DialogDescription>
       </DialogHeader>
 
@@ -294,6 +353,8 @@ export function ApplicationCandidacyManager({
                     value={contestId}
                     onValueChange={(value) => {
                       setContestId(value ?? '')
+                      setSubmitted(false)
+                      setLegislativePrinciple('mr')
                       setElectoralDistrictId('')
                       setMunicipalityId('')
                       setOfficeType('municipal_president')
@@ -334,54 +395,89 @@ export function ApplicationCandidacyManager({
                   </FieldError>
                 </Field>
 
-                {isLegislative ? (
-                  <Field data-invalid={submitted && !electoralDistrictId}>
-                    <FieldLabel htmlFor="electoralDistrictId">
-                      Distrito
-                    </FieldLabel>
-                    <SearchableOptionCombobox
-                      id="electoralDistrictId"
-                      value={electoralDistrictId}
-                      onValueChange={setElectoralDistrictId}
-                      placeholder="Buscar distrito"
-                      emptyLabel="Sin distritos disponibles."
-                      triggerLabel="Mostrar distritos"
-                      invalid={submitted && !electoralDistrictId}
-                      options={districtOptions.map((district) => {
-                        const assignments = allianceAssignmentsForSlot(
-                          allianceAssignments,
-                          {
-                            electoral_contest_id: selectedContest.id,
-                            registration_modality:
-                              'legislative_district_formula',
-                            office_type: 'local_deputy',
-                            electoral_district_id: district.id,
-                            municipality_id: null,
-                            list_position: null,
-                          },
-                        )
-
-                        return {
-                          value: String(district.id),
-                          label: `${district.roman_numeral ? `Distrito ${district.roman_numeral} · ` : ''}${district.name}`,
-                          disabled: assignments.length > 0,
-                          note:
-                            assignments.length > 0
-                              ? `Reservado por ${assignments[0].alliance_name}`
-                              : undefined,
+                {canChoosePrinciple ? (
+                  <Tabs
+                    value={isProportional ? 'rp' : 'mr'}
+                    onValueChange={(value) => {
+                      if (value !== 'mr' && value !== 'rp') return
+                      setLegislativePrinciple(value)
+                      setSubmitted(false)
+                    }}
+                    className="gap-4"
+                  >
+                    <TabsList
+                      aria-label="Principio de postulación"
+                      className="h-auto w-full"
+                    >
+                      <TabsTrigger
+                        value="mr"
+                        className="min-h-9 whitespace-normal"
+                      >
+                        Mayoría relativa
+                      </TabsTrigger>
+                      <TabsTrigger
+                        value="rp"
+                        className="min-h-9 whitespace-normal"
+                      >
+                        Representación proporcional
+                      </TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="mr">{districtField}</TabsContent>
+                    <TabsContent value="rp">
+                      <Field
+                        data-invalid={
+                          submitted && !selectedProportionalPosition
                         }
-                      })}
-                    />
-                    <FieldDescription>
-                      Diputación local de mayoría relativa.
-                    </FieldDescription>
-                    <FieldError>
-                      {submitted && !electoralDistrictId
-                        ? 'Falta el distrito.'
-                        : null}
-                    </FieldError>
-                  </Field>
-                ) : null}
+                      >
+                        <FieldLabel htmlFor="proportionalPosition">
+                          Posición en la Lista A
+                        </FieldLabel>
+                        <Select
+                          items={proportionalPositions}
+                          value={listPosition}
+                          onValueChange={(value) =>
+                            setListPosition(value ?? '')
+                          }
+                        >
+                          <SelectTrigger
+                            id="proportionalPosition"
+                            className="w-full"
+                            aria-invalid={
+                              submitted && !selectedProportionalPosition
+                            }
+                            aria-describedby="proportional-formula-description"
+                          >
+                            <SelectValue placeholder="Seleccionar posición" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectGroup>
+                              {proportionalPositions.map((position) => (
+                                <SelectItem
+                                  key={position.value}
+                                  value={position.value}
+                                  disabled={position.occupied}
+                                >
+                                  {position.label}
+                                </SelectItem>
+                              ))}
+                            </SelectGroup>
+                          </SelectContent>
+                        </Select>
+                        <FieldDescription id="proportional-formula-description">
+                          Cada posición incluye una candidatura propietaria y
+                          una suplencia.
+                        </FieldDescription>
+                        <FieldError>
+                          {submitted && !selectedProportionalPosition
+                            ? 'Falta una posición disponible.'
+                            : null}
+                        </FieldError>
+                      </Field>
+                    </TabsContent>
+                  </Tabs>
+                ) : (
+                  districtField
+                )}
 
                 {isMunicipal ? (
                   <FieldGroup>
@@ -586,9 +682,7 @@ function AssignedSlotField({
             </FieldDescription>
           ) : null}
           <FieldError>
-            {submitted && !selected
-              ? 'Falta el espacio de captura.'
-              : null}
+            {submitted && !selected ? 'Falta el espacio de captura.' : null}
           </FieldError>
         </Field>
       )}
@@ -683,7 +777,8 @@ function BlockedSlotAlert({
       <AlertTitle>Espacio reservado por el convenio</AlertTitle>
       <AlertDescription>
         Este cargo pertenece a {allianceName}. La captura corresponde a la
-        solicitud compartida del convenio.{siglado ? ` Siglado: ${siglado}.` : ''}
+        solicitud compartida del convenio.
+        {siglado ? ` Siglado: ${siglado}.` : ''}
       </AlertDescription>
     </Alert>
   )

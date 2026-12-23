@@ -132,14 +132,19 @@ export function ApplicationMemberEditor({
   )
   const demarcation =
     territory.kind === 'district'
-      ? [`Distrito ${territory.mark}`, territory.headName].filter(Boolean).join(', ')
+      ? [`Distrito ${territory.mark}`, territory.headName]
+          .filter(Boolean)
+          .join(', ')
       : territory.label
-  const postulation = candidacyContextLabel(
-    registration.office_type,
-    registration.election_principle,
-    territory.kind === 'district',
-    registration.list_position,
-  )
+  const postulation =
+    territory.kind === 'list'
+      ? ''
+      : candidacyContextLabel(
+          registration.office_type,
+          registration.election_principle,
+          territory.kind === 'district',
+          registration.list_position,
+        )
   const activeMember = activeRole
     ? registration.members.find((item) => item.role === activeRole)
     : undefined
@@ -148,9 +153,14 @@ export function ApplicationMemberEditor({
     <article>
       <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
         <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:w-20 sm:text-center">
+          {territory.kind === 'list' ? (
+            <p className="mb-1 text-xs text-muted-foreground">
+              {territory.markLabel}
+            </p>
+          ) : null}
           <p
             className={`leading-none font-semibold tracking-tight ${
-              territory.kind === 'district'
+              territory.kind === 'district' || territory.kind === 'list'
                 ? 'text-3xl tabular-nums'
                 : 'mt-1 text-sm break-words'
             }`}
@@ -162,7 +172,7 @@ export function ApplicationMemberEditor({
               {territory.headName}
             </Badge>
           ) : null}
-          {registration.list_position ? (
+          {registration.list_position && territory.kind !== 'list' ? (
             <p className="mt-1 text-xs text-muted-foreground">
               Pos. {registration.list_position}
             </p>
@@ -191,7 +201,11 @@ export function ApplicationMemberEditor({
               >
                 <div className="min-w-28 flex-1">
                   <p className="text-xs text-muted-foreground">
-                    {roleLabel(access.role)}
+                    {territory.kind === 'list'
+                      ? access.role === 'primary'
+                        ? 'Propietaria'
+                        : 'Suplencia'
+                      : roleLabel(access.role)}
                   </p>
                   <p className="truncate text-sm font-medium">{statusText}</p>
                 </div>

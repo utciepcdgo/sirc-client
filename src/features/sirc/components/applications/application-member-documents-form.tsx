@@ -49,6 +49,12 @@ export function ApplicationMemberDocumentsForm({
     ) ?? []
   const hasRegistrationDocuments =
     canAccessSharedDocuments && registrationRequirements.length > 0
+  const acceptanceFormat =
+    registration.election_principle === 'proportional_representation'
+      ? 'RP'
+      : registration.election_principle === 'majority_relative'
+        ? 'MR'
+        : null
 
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
@@ -79,7 +85,15 @@ export function ApplicationMemberDocumentsForm({
           <DocumentRequirementGroup
             legend="Documentos personales"
             description={member.person?.full_name ?? roleLabel(member.role)}
-            requirements={memberContract.requirements}
+            requirements={memberContract.requirements.map((requirement) =>
+              requirement.type === 'candidate_application_form' &&
+              acceptanceFormat
+                ? {
+                    ...requirement,
+                    label: `Aceptación de la candidatura (Formato 2, ${acceptanceFormat})`,
+                  }
+                : requirement,
+            )}
             documents={member.documents}
             applicationId={application.id}
           />

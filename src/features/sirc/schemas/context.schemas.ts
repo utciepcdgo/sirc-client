@@ -87,6 +87,16 @@ export const sircProcessSchema = z.object({
       }),
     )
     .optional(),
+  proportional_list_default_formulas: z.number().int().positive().optional(),
+  proportional_lists: z
+    .array(
+      z.object({
+        political_party_id: z.number(),
+        electoral_contest_id: z.number(),
+        expected_formulas: z.number().int().positive(),
+      }),
+    )
+    .optional(),
 })
 
 export const sircAssignmentSchema = z.object({

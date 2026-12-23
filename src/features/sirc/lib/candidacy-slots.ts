@@ -40,7 +40,7 @@ export type RegistrationRoleAccess = {
 }
 
 export type RegistrationTerritory = {
-  kind: 'district' | 'municipality' | 'state'
+  kind: 'district' | 'municipality' | 'state' | 'list'
   label: string
   headName: string | null
   /** Short label for the prominent territory mark, e.g. "Distrito". */
@@ -54,6 +54,19 @@ export function registrationTerritory(
   process: SircProcess,
   municipalities: Municipality[] = [],
 ): RegistrationTerritory {
+  if (
+    registration.election_principle === 'proportional_representation' &&
+    registration.list_position !== null &&
+    registration.office_type === 'local_deputy'
+  ) {
+    return {
+      kind: 'list',
+      label: `Representación proporcional, posición ${registration.list_position}`,
+      headName: null,
+      markLabel: 'Lista A',
+      mark: String(registration.list_position),
+    }
+  }
   const matchingAssignment = process.nomination_assignments.find(
     (assignment) =>
       assignment.electoral_contest_id === registration.electoral_contest_id &&
@@ -304,6 +317,10 @@ export function registrationRoleAccess(
     (assignment) =>
       (application.alliance_id === null ||
         assignment.alliance_id === application.alliance_id) &&
+      !(
+        application.alliance_id === null &&
+        registration.registration_modality === 'legislative_proportional_list'
+      ) &&
       assignment.electoral_contest_id === registration.electoral_contest_id &&
       assignment.registration_modality === registration.registration_modality &&
       assignment.office_type === registration.office_type &&

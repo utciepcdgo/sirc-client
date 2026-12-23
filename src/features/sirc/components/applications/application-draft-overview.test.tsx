@@ -95,6 +95,7 @@ function page(
     manage?: boolean
     readOnly?: boolean
     individual?: boolean
+    proportional?: boolean
     grants?: Array<{ political_party_id: number; can_submit: boolean }>
     alsoDirect?: boolean
     noSubmitPermission?: boolean
@@ -129,17 +130,21 @@ function page(
       {
         id: 81,
         electoral_contest_id: 1,
-        registration_modality: 'legislative_district_formula',
+        registration_modality: options.proportional
+          ? 'legislative_proportional_list'
+          : 'legislative_district_formula',
         office_type: 'local_deputy',
-        election_principle: 'majority_relative',
-        scope_type: 'district',
-        electoral_district_id: 1,
+        election_principle: options.proportional
+          ? 'proportional_representation'
+          : 'majority_relative',
+        scope_type: options.proportional ? 'statewide' : 'district',
+        electoral_district_id: options.proportional ? null : 1,
         municipality_id: null,
         competent_authority_type: 'general_council',
         competent_municipality_id: null,
         alliance_id: alliance?.id ?? null,
         sponsoring_party_id: 1,
-        list_position: null,
+        list_position: options.proportional ? 2 : null,
         status,
         registration_type: substitution ? 'substitution' : 'ordinary',
         substitution_target_role: options.individual ? 'substitute' : null,
@@ -374,6 +379,17 @@ describe('vista de solicitudes', () => {
   })
 
   it('permite preparar y presentar una sustitución después del registro inicial', () => {
+  it('muestra la posición y ambos caracteres de la Lista A sin asignar un distrito', () => {
+    const html = page('draft', undefined, false, { proportional: true })
+
+    expect(html).toContain('Lista A')
+    expect(html).toContain('Representación proporcional, posición 2')
+    expect(html).toContain('>Propietaria<')
+    expect(html).toContain('>Suplencia<')
+    expect(html).toContain('0 de 2 integrantes capturados')
+    expect(html).not.toContain('Distrito I')
+  })
+
     const html = page('draft', undefined, true)
     expect(html).toContain('Presentar solicitud')
     expect(html).toContain('href="/solicitudes/17/candidaturas/23"')

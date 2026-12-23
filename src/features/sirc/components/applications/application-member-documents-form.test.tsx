@@ -191,6 +191,33 @@ function renderDocuments(principle: string, uploaded = false) {
   )
 }
 
+describe('Formato 2 en la carga de documentos', () => {
+  it.each([
+    ['majority_relative', 'MR'],
+    ['proportional_representation', 'RP'],
+  ])(
+    'identifica el Formato 2 de %s sin modificar otros formatos',
+    (principle, abbreviation) => {
+      const html = renderDocuments(principle)
+
+      expect(html).toContain(
+        `aria-label="Seleccionar archivo: Aceptación de la candidatura (Formato 2, ${abbreviation})"`,
+      )
+      expect(html).toContain(
+        'aria-label="Seleccionar archivo: Acta de nacimiento"',
+      )
+    },
+  )
+
+  it('mantiene visible el archivo de RP que ya estaba cargado', () => {
+    const html = renderDocuments('proportional_representation', true)
+
+    expect(html).toContain('Aceptación de la candidatura (Formato 2, RP)')
+    expect(html).toContain('aceptacion.pdf')
+    expect(html).toContain('Reemplazar')
+  })
+})
+
 describe('Selección estatutaria en la presentación', () => {
   it('muestra el Formato 1 obligatorio y el escrito optativo en el mismo apartado', () => {
     const { application, client } = documentFixture('majority_relative')
