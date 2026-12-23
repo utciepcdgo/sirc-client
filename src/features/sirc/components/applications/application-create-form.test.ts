@@ -193,6 +193,74 @@ describe('new application registration scope', () => {
     ]).toEqual([10, 11])
   })
 
+  it('opens both roles across all 15 signed districts for a whole-convenio account', () => {
+    const districts = Array.from({ length: 15 }, (_, index) => ({
+      ...process.districts[0],
+      id: index + 1,
+      number: index + 1,
+      roman_numeral: String(index + 1),
+      name: `Distrito Electoral Local ${index + 1}`,
+    }))
+    const assignments = districts.flatMap((district) =>
+      (['primary', 'substitute'] as const).map((role, index) => ({
+        ...process.nomination_assignments[0],
+        id: district.id * 2 + index,
+        electoral_district_id: district.id,
+        district_name: district.name,
+        political_party_id: district.number <= 5 ? 10 : 11,
+        member_role: role,
+      })),
+    )
+    const delegatedProcess = {
+      ...process,
+      districts,
+      nomination_assignments: assignments,
+      political_parties: [],
+    }
+    const partial = sircProcessSchema.parse({
+      ...delegatedProcess,
+      alliance_capture_grants: [
+        { alliance_id: 5, political_party_id: 10, can_submit: true },
+      ],
+    })
+    const [partialGroup] = buildRegistrationScopeGroups(
+      partial,
+      registrationScopeAssignments(partial, allianceActor),
+      allianceActor,
+    )
+    expect(allianceCaptureAccess(partial, 5).canSubmitWholeApplication).toBe(false)
+    expect(
+      partialGroup.demarcations.filter((district) => district.availability?.available),
+    ).toHaveLength(5)
+
+    const delegated = sircProcessSchema.parse({
+      ...delegatedProcess,
+      alliance_capture_grants: [
+        { alliance_id: 5, political_party_id: 10, can_submit: true },
+        { alliance_id: 5, political_party_id: 11, can_submit: true },
+      ],
+    })
+    const access = allianceCaptureAccess(delegated, 5)
+    const [group] = buildRegistrationScopeGroups(
+      delegated,
+      registrationScopeAssignments(delegated, allianceActor),
+      allianceActor,
+    )
+
+    expect(access.canSubmitWholeApplication).toBe(true)
+    expect(group.demarcations).toHaveLength(15)
+    expect(
+      group.demarcations.every((district) => district.availability?.available),
+    ).toBe(true)
+    const slots = assignedCandidacySlots(delegated, [...access.capturePartyIds], 5)
+    expect(slots).toHaveLength(15)
+    expect(
+      slots.every(
+        ({ roles }) => roles.includes('primary') && roles.includes('substitute'),
+      ),
+    ).toBe(true)
+  })
+
   it('groups both roles into one district card and uses its head locality', () => {
     const [group] = buildRegistrationScopeGroups(
       process,
