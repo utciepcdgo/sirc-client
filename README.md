@@ -144,6 +144,14 @@ Define el host y puerto internos en el gestor del servicio, no en
 `VITE_APP_URL`. Si usas Sentry también en el servidor, entrega
 `VITE_SENTRY_DSN` como variable de entorno al iniciar el servicio.
 El proxy inverso termina HTTPS y reenvía al puerto interno.
+
+En producción, tras instalar la nueva compilación en el directorio que usa
+el servicio, reinicia el portal:
+
+```bash
+sudo systemctl restart sirc.service
+```
+
 Verifica primero el arranque con `curl -fsS http://127.0.0.1:3101/login`.
 Después, en el dominio HTTPS real y con la API del mismo ambiente, verifica
 inicio de sesión, CSRF y la carga y consulta privada de documentos. En beta,
