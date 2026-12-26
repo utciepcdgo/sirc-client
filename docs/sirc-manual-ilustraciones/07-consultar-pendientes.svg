@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="158" viewBox="0 0 576 158" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Consultar los pendientes de apertura</title>
+  <desc id="descripcion">En General, Preparación del registro muestra los requisitos pendientes y el acceso a la sección correspondiente. Este ejemplo muestra Faltan bloques de competitividad por confirmar y el botón Ir a bloques de competitividad.</desc>
+  <rect width="576" height="158" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="126" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544m-528 36h512" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 54h61" stroke="#262626" stroke-width="3"/>
+  <rect x="293" y="101" width="251" height="31" rx="6" fill="#fff" stroke="#525252" stroke-width="1.5"/>
+  <path d="M521 117h11m-4-4 4 4-4 4" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">General</text>
+    <text x="32" y="78">Preparación del registro</text>
+    <text x="32" y="108" font-size="14">Faltan bloques de <tspan x="32" dy="18">competitividad por confirmar.</tspan></text>
+    <text x="306" y="122" font-size="14">Ir a bloques de competitividad</text>
+  </g>
+</svg>

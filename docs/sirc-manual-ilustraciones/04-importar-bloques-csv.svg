@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="212" viewBox="0 0 576 212" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Descargar la plantilla y validar el CSV de bloques</title>
+  <desc id="descripcion">En Importación, elija el Tipo de elección. Descargar plantilla entrega el CSV de esa elección. Para importarlo, complete Proceso de origen de los resultados, use Seleccionar archivo CSV en Archivo de bloques y pulse Validar archivo.</desc>
+  <rect width="576" height="212" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="180" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544m-528 88h512" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 54h95" stroke="#262626" stroke-width="3"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="32" y="64" width="166" height="30" rx="6"/>
+    <rect x="211" y="64" width="333" height="30" rx="6"/>
+    <rect x="187" y="103" width="194" height="30" rx="6"/>
+    <rect x="201" y="152" width="172" height="32" rx="6"/>
+  </g>
+  <path d="m179 77 4 4 4-4m337 0 4 4 4-4" fill="none" stroke="#525252" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="383" y="152" width="161" height="32" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="15" font-weight="600">
+    <text x="32" y="42" font-size="16">Importación</text>
+    <text x="44" y="84">Tipo de elección</text>
+    <text x="223" y="84">Proceso de origen de los resultados</text>
+    <text x="32" y="124">Archivo de bloques</text>
+    <text x="284" y="124" text-anchor="middle">Seleccionar archivo CSV</text>
+    <text x="287" y="173" text-anchor="middle">Descargar plantilla</text>
+    <text x="464" y="173" text-anchor="middle" fill="#fff">Validar archivo</text>
+  </g>
+</svg>

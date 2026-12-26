@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="144" viewBox="0 0 576 144" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Preparar el acomodo sin importar un CSV</title>
+  <desc id="descripcion">En Importación, la pantalla muestra Acomodo predeterminado y el botón Preparar acomodo cuando todos los partidos de la elección tienen ese origen.</desc>
+  <rect width="576" height="144" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="112" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 54h95" stroke="#262626" stroke-width="3"/>
+  <rect x="32" y="68" width="304" height="45" rx="6" fill="#f5f5f5" stroke="#737373" stroke-width="1.5"/>
+  <rect x="365" y="73" width="179" height="35" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Importación</text>
+    <text x="46" y="97">Acomodo predeterminado</text>
+    <text x="455" y="96" text-anchor="middle" fill="#fff">Preparar acomodo</text>
+  </g>
+</svg>

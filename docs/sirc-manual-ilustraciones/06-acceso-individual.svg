@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="190" viewBox="0 0 576 190" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Crear un acceso individual</title>
+  <desc id="descripcion">En Accesos de captura, abra Individuales y pulse Crear acceso. En Nuevo acceso de captura, seleccione el Sujeto de registro y guarde con Crear acceso.</desc>
+  <rect width="576" height="190" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="158" rx="8"/>
+    <rect x="316" y="16" width="244" height="158" rx="8"/>
+    <rect x="96" y="121" width="148" height="36" rx="6"/>
+    <rect x="332" y="69" width="212" height="35" rx="6"/>
+  </g>
+  <path d="M16 54h244m56 0h244m-290 85h36m-6-6 6 6-6 6m224-62 4 4 4-4" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M32 92h93" stroke="#262626" stroke-width="3"/>
+  <rect x="396" y="121" width="148" height="36" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Accesos de captura</text>
+    <text x="32" y="83">Individuales</text>
+    <text x="170" y="145" text-anchor="middle">Crear acceso</text>
+    <text x="332" y="42">Nuevo acceso de captura</text>
+    <text x="344" y="92" font-size="15">Sujeto de registro</text>
+    <text x="470" y="145" text-anchor="middle" fill="#fff">Crear acceso</text>
+  </g>
+</svg>

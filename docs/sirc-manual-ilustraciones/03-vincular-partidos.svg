@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="154" viewBox="0 0 576 154" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Vincular partidos al proceso</title>
+  <desc id="descripcion">En Sujetos de registro, Partidos políticos abre Partidos del proceso. Busque por nombre o siglas y pulse Guardar cambios tras marcar las casillas.</desc>
+  <rect width="576" height="154" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="184" height="122" rx="8"/>
+    <rect x="230" y="16" width="330" height="122" rx="8"/>
+    <rect x="246" y="57" width="298" height="32" rx="6"/>
+  </g>
+  <path d="M206 78h18m-6-6 6 6-6 6" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#262626">
+    <rect x="32" y="57" width="152" height="36" rx="6"/>
+    <rect x="391" y="96" width="153" height="32" rx="6"/>
+  </g>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Sujetos de registro</text>
+    <text x="108" y="81" text-anchor="middle" fill="#fff">Partidos políticos</text>
+    <text x="246" y="42">Partidos del proceso</text>
+    <text x="258" y="78" font-size="15" font-weight="400">Buscar partido por nombre o siglas…</text>
+    <text x="468" y="118" text-anchor="middle" fill="#fff">Guardar cambios</text>
+  </g>
+</svg>

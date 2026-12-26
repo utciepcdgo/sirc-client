@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="234" viewBox="0 0 576 234" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Crear y autorizar un expediente independiente</title>
+  <desc id="descripcion">En Aspirantes registrados, Nuevo aspirante abre el formulario Nuevo aspirante independiente, con el botón Crear expediente. El menú del expediente ofrece Autorizar y abre Autorizar aspirante para confirmar con Autorizar.</desc>
+  <rect width="576" height="234" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="96" rx="8"/>
+    <rect x="316" y="16" width="244" height="96" rx="8"/>
+    <rect x="16" y="122" width="244" height="96" rx="8"/>
+    <rect x="316" y="122" width="244" height="96" rx="8"/>
+    <rect x="86" y="67" width="158" height="32" rx="6"/>
+    <rect x="141" y="173" width="103" height="32" rx="6"/>
+  </g>
+  <path d="M16 54h244m56 0h244m-544 106h244m56 0h244m-290-96h36m-6-6 6 6-6 6m-30 100h36m-6-6 6 6-6 6" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#262626">
+    <rect x="376" y="67" width="168" height="32" rx="6"/>
+    <rect x="441" y="173" width="103" height="32" rx="6"/>
+    <circle cx="226" cy="141" r="1.7"/><circle cx="232" cy="141" r="1.7"/><circle cx="238" cy="141" r="1.7"/>
+  </g>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="41">Aspirantes registrados</text>
+    <text x="165" y="89" text-anchor="middle">Nuevo aspirante</text>
+    <text x="332" y="41" font-size="14">Nuevo aspirante independiente</text>
+    <text x="460" y="89" text-anchor="middle" fill="#fff">Crear expediente</text>
+    <text x="32" y="147">Aspirante</text>
+    <text x="193" y="195" text-anchor="middle">Autorizar</text>
+    <text x="332" y="147">Autorizar aspirante</text>
+    <text x="493" y="195" text-anchor="middle" fill="#fff">Autorizar</text>
+  </g>
+</svg>

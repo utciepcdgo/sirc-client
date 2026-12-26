@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="214" viewBox="0 0 576 214" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Fijar los mínimos de diputaciones por principio</title>
+  <desc id="descripcion">Configure Mayoría relativa y Representación proporcional por separado. En ambas se eligen Mínimo de fórmulas y Medidas que cuentan. Hasta la posición sólo aparece en Representación proporcional. Guardar reglas guarda los cambios.</desc>
+  <rect width="576" height="214" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="182" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544" stroke="#737373" stroke-width="1.5"/>
+  <g fill="#f5f5f5" stroke="#737373" stroke-width="1.5">
+    <rect x="32" y="66" width="249" height="80" rx="6"/>
+    <rect x="293" y="66" width="251" height="80" rx="6"/>
+  </g>
+  <rect x="396" y="156" width="148" height="30" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Mínimos de diputaciones por principio</text>
+    <text x="44" y="87">Mayoría relativa</text>
+    <text x="305" y="87">Representación proporcional</text>
+    <text x="470" y="176" text-anchor="middle" fill="#fff" font-size="15">Guardar reglas</text>
+  </g>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="14">
+    <text x="44" y="110">Mínimo de fórmulas</text>
+    <text x="44" y="131">Medidas que cuentan</text>
+    <text x="305" y="106">Mínimo de fórmulas</text>
+    <text x="305" y="123" font-weight="600">Hasta la posición</text>
+    <text x="305" y="140">Medidas que cuentan</text>
+  </g>
+</svg>

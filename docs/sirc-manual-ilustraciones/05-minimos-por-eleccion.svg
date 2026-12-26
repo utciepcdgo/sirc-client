@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="182" viewBox="0 0 576 182" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Fijar mínimos generales por elección</title>
+  <desc id="descripcion">En Mínimos de postulación, Mínimos generales por elección tiene una fila por medida y campos separados para Diputaciones y Ayuntamientos.</desc>
+  <rect width="576" height="182" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="150" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 54h172" stroke="#262626" stroke-width="3"/>
+  <rect x="32" y="89" width="512" height="63" rx="6" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 118h512m-323-29v63m160-63v63" stroke="#737373" stroke-width="1.5"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="237" y="125" width="126" height="20" rx="4"/>
+    <rect x="397" y="125" width="129" height="20" rx="4"/>
+  </g>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Mínimos de postulación</text>
+    <text x="32" y="77">Mínimos generales por elección</text>
+    <text x="45" y="109" font-size="15">Medida</text>
+    <text x="237" y="109" font-size="15">Diputaciones</text>
+    <text x="397" y="109" font-size="15">Ayuntamientos</text>
+  </g>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="191" viewBox="0 0 576 191" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Habilitar elecciones del proceso</title>
+  <desc id="descripcion">La pestaña General contiene Habilitar elecciones y el botón Guardar elecciones. La casilla Diputaciones está marcada como ejemplo.</desc>
+  <rect width="576" height="191" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="159" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 56h544" fill="none" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 56h68" fill="none" stroke="#262626" stroke-width="3"/>
+  <rect x="32" y="101" width="17" height="17" rx="3" fill="#262626"/>
+  <path d="m36 109 3 3 6-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="211" y="101" width="17" height="17" rx="3"/>
+    <rect x="389" y="101" width="17" height="17" rx="3"/>
+  </g>
+  <rect x="362" y="128" width="182" height="34" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">General</text>
+    <text x="32" y="83" font-size="18">Habilitar elecciones</text>
+    <text x="58" y="115">Diputaciones</text>
+    <text x="237" y="115">Ayuntamientos</text>
+    <text x="415" y="115">Gubernatura</text>
+    <text x="453" y="151" text-anchor="middle" fill="#fff">Guardar elecciones</text>
+  </g>
+</svg>

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="140" viewBox="0 0 576 140" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Crear un distrito electoral</title>
+  <desc id="descripcion">En Distritos electorales, Nuevo distrito abre Nuevo distrito electoral. Crear distrito guarda el alta.</desc>
+  <rect width="576" height="140" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="108" rx="8"/>
+    <rect x="316" y="16" width="244" height="108" rx="8"/>
+  </g>
+  <path d="M16 56h244m56 0h244m-290 19h36m-6-6 6 6-6 6" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="93" y="73" width="151" height="36" rx="6" fill="#fff" stroke="#525252" stroke-width="1.5"/>
+  <rect x="393" y="73" width="151" height="36" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Distritos electorales</text>
+    <text x="332" y="42">Nuevo distrito electoral</text>
+    <text x="169" y="97" text-anchor="middle">Nuevo distrito</text>
+    <text x="469" y="97" text-anchor="middle" fill="#fff">Crear distrito</text>
+  </g>
+</svg>

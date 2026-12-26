@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="140" viewBox="0 0 576 140" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Editar las fechas del proceso</title>
+  <desc id="descripcion">Una vez seleccionado el proceso, Editar datos y fechas abre Editar proceso electoral. El botón Guardar cambios confirma la corrección.</desc>
+  <rect width="576" height="140" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="108" rx="8"/>
+    <rect x="316" y="16" width="244" height="108" rx="8"/>
+  </g>
+  <path d="M16 56h244m56 0h244m-290 19h36m-6-6 6 6-6 6m-76-43 4 4 4-4" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="59" y="73" width="185" height="36" rx="6" fill="#fff" stroke="#525252" stroke-width="1.5"/>
+  <rect x="380" y="73" width="164" height="36" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Proceso electoral</text>
+    <text x="332" y="42">Editar proceso electoral</text>
+    <text x="152" y="97" text-anchor="middle">Editar datos y fechas</text>
+    <text x="462" y="97" text-anchor="middle" fill="#fff">Guardar cambios</text>
+  </g>
+</svg>

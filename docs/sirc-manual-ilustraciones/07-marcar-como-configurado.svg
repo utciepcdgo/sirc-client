@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="171" viewBox="0 0 576 171" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Marcar el proceso como configurado</title>
+  <desc id="descripcion">En Preparación del registro, una vez revisados los requisitos, pulse Marcar como configurado. La ventana del mismo nombre permite registrar un motivo opcional y confirmar el cambio.</desc>
+  <rect width="576" height="171" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="139" rx="8"/>
+    <rect x="316" y="16" width="244" height="139" rx="8"/>
+    <rect x="32" y="105" width="212" height="34" rx="6"/>
+    <rect x="332" y="83" width="212" height="17" rx="4"/>
+  </g>
+  <path d="M16 54h244m56 0h244m-290 68h36m-6-6 6 6-6 6" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="332" y="105" width="212" height="34" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Preparación del registro</text>
+    <text x="332" y="42">Marcar como configurado</text>
+    <text x="32" y="73" font-size="13" font-weight="400">Requisitos completos. Falta marcar <tspan x="32" dy="17">el proceso como configurado.</tspan></text>
+    <text x="332" y="76" font-size="14">Motivo (opcional)</text>
+    <text x="138" y="128" text-anchor="middle" font-size="15">Marcar como configurado</text>
+    <text x="438" y="128" text-anchor="middle" font-size="15" fill="#fff">Marcar como configurado</text>
+  </g>
+</svg>

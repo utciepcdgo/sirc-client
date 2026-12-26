@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="178" viewBox="0 0 576 178" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Pasar de la integración a la matriz de siglado</title>
+  <desc id="descripcion">En Integración y cobertura se eligen los partidos integrantes y las elecciones cubiertas. Continuar al siglado abre Matriz de siglado, donde se puede Agregar cargo o Generar por lote. Guardar configuración conserva los cambios.</desc>
+  <rect width="576" height="178" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="254" height="146" rx="8"/>
+    <rect x="306" y="16" width="254" height="146" rx="8"/>
+    <rect x="32" y="115" width="189" height="32" rx="6"/>
+    <rect x="322" y="68" width="104" height="31" rx="6"/>
+    <rect x="434" y="68" width="110" height="31" rx="6"/>
+  </g>
+  <path d="M16 54h254m36 0h254m-284 76h24m-5-5 5 5-5 5" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="322" y="115" width="188" height="32" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="15" font-weight="600">
+    <text x="32" y="41" font-size="16">Integración y cobertura</text>
+    <text x="32" y="78" font-size="13">Seleccionar los partidos integrantes</text>
+    <text x="32" y="98" font-size="13">Seleccionar las elecciones cubiertas</text>
+    <text x="127" y="136" text-anchor="middle">Continuar al siglado</text>
+    <text x="322" y="41" font-size="16">Matriz de siglado</text>
+    <text x="374" y="88" text-anchor="middle" font-size="13">Agregar cargo</text>
+    <text x="489" y="88" text-anchor="middle" font-size="13">Generar por lote</text>
+    <text x="416" y="136" text-anchor="middle" fill="#fff">Guardar configuración</text>
+  </g>
+</svg>

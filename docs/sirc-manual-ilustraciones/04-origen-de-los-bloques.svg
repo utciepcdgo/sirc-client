@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="178" viewBox="0 0 576 178" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Elegir el origen de los bloques</title>
+  <desc id="descripcion">En Origen de los datos, cada fila corresponde a un partido político y una elección. En la columna Origen, el selector ofrece Histórico y Predeterminado.</desc>
+  <rect width="576" height="178" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="146" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 54h544m-528 34h512" stroke="#737373" stroke-width="1.5"/>
+  <path d="M32 54h152" stroke="#262626" stroke-width="3"/>
+  <rect x="350" y="95" width="194" height="55" rx="6" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <rect x="354" y="99" width="186" height="23" rx="4" fill="#e5e5e5"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Origen de los datos</text>
+    <text x="32" y="78">Partido político</text>
+    <text x="215" y="78">Elección</text>
+    <text x="350" y="78">Origen</text>
+    <text x="365" y="116" font-size="15">Histórico</text>
+    <text x="365" y="140" font-size="15">Predeterminado</text>
+  </g>
+</svg>

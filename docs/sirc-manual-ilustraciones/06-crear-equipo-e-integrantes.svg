@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="246" viewBox="0 0 576 246" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Crear un equipo de revisión e incorporar integrantes</title>
+  <desc id="descripcion">En Equipos de revisión, Crear equipo abre Nuevo equipo de revisión. Continuar con integrantes abre el listado de integrantes del equipo. Añadir integrante selecciona al personal y Guardar integración conserva la selección. EQ-REV-01 es un código de ejemplo.</desc>
+  <rect width="576" height="246" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="104" rx="8"/>
+    <rect x="316" y="16" width="244" height="104" rx="8"/>
+    <rect x="16" y="138" width="544" height="92" rx="8"/>
+    <rect x="91" y="69" width="153" height="35" rx="6"/>
+    <rect x="332" y="69" width="212" height="35" rx="6"/>
+    <rect x="32" y="182" width="190" height="34" rx="6"/>
+  </g>
+  <path d="M16 54h244m56 0h244m-290 32h36m-6-6 6 6-6 6m138 31v12m-4-4 4 4 4-4" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="371" y="182" width="173" height="34" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Equipos de revisión</text>
+    <text x="168" y="92" text-anchor="middle">Crear equipo</text>
+    <text x="332" y="42">Nuevo equipo de revisión</text>
+    <text x="438" y="92" text-anchor="middle" font-size="15">Continuar con integrantes</text>
+    <text x="32" y="165">Integrantes de EQ-REV-01</text>
+    <text x="127" y="205" text-anchor="middle" font-size="15">Añadir integrante</text>
+    <text x="458" y="205" text-anchor="middle" fill="#fff" font-size="15">Guardar integración</text>
+  </g>
+</svg>

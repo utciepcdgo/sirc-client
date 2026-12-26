@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="220" viewBox="0 0 576 220" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Exportar, revisar e importar la geografía</title>
+  <desc id="descripcion">Exportar CSV descarga la configuración. Importar CSV abre Archivo de geografía, con Descargar plantilla y Seleccionar CSV. Revisar archivo muestra la vista previa. Aplicar configuración guarda los cambios.</desc>
+  <rect width="576" height="220" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="544" height="82" rx="8"/>
+    <rect x="16" y="106" width="544" height="98" rx="8"/>
+    <rect x="274" y="51" width="130" height="34" rx="6"/>
+    <rect x="414" y="51" width="130" height="34" rx="6"/>
+    <rect x="32" y="155" width="142" height="35" rx="6"/>
+    <rect x="201" y="155" width="143" height="35" rx="6"/>
+  </g>
+  <path d="M32 140h512m-363 33h13m-4-4 4 4-4 4m162-4h15m-4-4 4 4-4 4m116-88v15m-4-4 4 4 4-4" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="374" y="155" width="170" height="35" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="15" font-weight="600">
+    <text x="32" y="41" font-size="16">Importar y exportar geografía</text>
+    <text x="339" y="73" text-anchor="middle">Exportar CSV</text>
+    <text x="479" y="73" text-anchor="middle">Importar CSV</text>
+    <text x="32" y="129" font-size="16">Archivo de geografía</text>
+    <text x="544" y="129" text-anchor="end" text-decoration="underline">Descargar plantilla</text>
+    <text x="103" y="178" text-anchor="middle">Seleccionar CSV</text>
+    <text x="273" y="178" text-anchor="middle">Revisar archivo</text>
+    <text x="459" y="178" text-anchor="middle" fill="#fff">Aplicar configuración</text>
+  </g>
+</svg>

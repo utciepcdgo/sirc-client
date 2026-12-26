@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="176" viewBox="0 0 576 176" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Abrir y guardar la cobertura municipal</title>
+  <desc id="descripcion">El número de municipios de la columna Cobertura abre Cobertura municipal. La cantidad mostrada es un ejemplo. Seleccione Completa o Parcial y pulse Guardar cobertura.</desc>
+  <rect width="576" height="176" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="188" height="144" rx="8"/>
+    <rect x="260" y="16" width="300" height="144" rx="8"/>
+    <rect x="32" y="75" width="137" height="36" rx="6"/>
+    <rect x="276" y="69" width="203" height="32" rx="6"/>
+  </g>
+  <path d="M16 56h188m56 0h300m-346 37h36m-6-6 6 6-6 6" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="279" y="72" width="101" height="26" rx="4" fill="#e5e5e5"/>
+  <rect x="369" y="111" width="175" height="36" rx="6" fill="#262626"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Cobertura</text>
+    <text x="101" y="99" text-anchor="middle">2 municipios</text>
+    <text x="276" y="42">Cobertura municipal</text>
+    <text x="328" y="91" text-anchor="middle">Completa</text>
+    <text x="434" y="91" text-anchor="middle">Parcial</text>
+    <text x="457" y="135" text-anchor="middle" fill="#fff">Guardar cobertura</text>
+  </g>
+</svg>

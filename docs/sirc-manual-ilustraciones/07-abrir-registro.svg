@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="231" viewBox="0 0 576 231" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Abrir el registro y verificar su estado</title>
+  <desc id="descripcion">Con el proceso Configurado, los requisitos de apertura completos y dentro del periodo previsto, pulse Abrir registro en Preparación del registro y confirme con Abrir registro. Compruebe el estado Registro abierto y el aviso de recepción habilitada en Operación del registro.</desc>
+  <rect width="576" height="231" rx="8" fill="#fafafa"/>
+  <g fill="#fff" stroke="#737373" stroke-width="1.5">
+    <rect x="16" y="16" width="244" height="131" rx="8"/>
+    <rect x="316" y="16" width="244" height="131" rx="8"/>
+    <rect x="16" y="161" width="544" height="54" rx="8"/>
+    <rect x="99" y="99" width="145" height="34" rx="6"/>
+    <rect x="332" y="79" width="212" height="15" rx="4"/>
+  </g>
+  <path d="M16 54h244m56 0h244m-290 62h36m-6-6 6 6-6 6m138 28v8m-4-4 4 4 4-4" fill="none" stroke="#737373" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="399" y="99" width="145" height="34" rx="6" fill="#262626"/>
+  <rect x="399" y="174" width="145" height="28" rx="14" fill="#e5e5e5" stroke="#525252" stroke-width="1.5"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16" font-weight="600">
+    <text x="32" y="42">Preparación del registro</text>
+    <text x="332" y="42">Abrir registro</text>
+    <text x="32" y="77" font-size="13">Requisitos de apertura completos.</text>
+    <text x="332" y="72" font-size="14">Motivo (opcional)</text>
+    <text x="172" y="122" text-anchor="middle" font-size="15">Abrir registro</text>
+    <text x="472" y="122" text-anchor="middle" font-size="15" fill="#fff">Abrir registro</text>
+    <text x="32" y="183">Operación del registro</text>
+    <text x="32" y="202" font-size="14" font-weight="400">La recepción de solicitudes está habilitada.</text>
+    <text x="472" y="193" text-anchor="middle" font-size="14">Registro abierto</text>
+  </g>
+</svg>

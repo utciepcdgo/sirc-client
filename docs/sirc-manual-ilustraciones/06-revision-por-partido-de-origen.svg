@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="154" viewBox="0 0 576 154" role="img" aria-labelledby="titulo descripcion" lang="es-MX">
+  <title id="titulo">Un equipo de revisión por partido de origen</title>
+  <desc id="descripcion">Ejemplo de siglado: la candidatura propietaria es del Partido A y la revisa EQ-REV-01; la suplencia es del Partido B y la revisa EQ-REV-02. La asignación no cambia cuando una sola cuenta presenta todo el convenio.</desc>
+  <rect width="576" height="154" rx="8" fill="#fafafa"/>
+  <rect x="16" y="16" width="544" height="122" rx="8" fill="#fff" stroke="#737373" stroke-width="1.5"/>
+  <path d="M16 56h544m-544 40h544m-366-80v122m182-122v122" fill="none" stroke="#737373" stroke-width="1.5"/>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="14" font-weight="600">
+    <text x="32" y="42">Matriz de siglado</text>
+    <text x="210" y="42">PARTIDO DE ORIGEN</text>
+    <text x="392" y="42">EQUIPO REVISOR</text>
+  </g>
+  <g fill="#262626" font-family="system-ui, sans-serif" font-size="16">
+    <text x="32" y="82">Propietario</text>
+    <text x="210" y="82">Partido A</text>
+    <text x="392" y="82">EQ-REV-01</text>
+    <text x="32" y="122">Suplente</text>
+    <text x="210" y="122">Partido B</text>
+    <text x="392" y="122">EQ-REV-02</text>
+  </g>
+</svg>
