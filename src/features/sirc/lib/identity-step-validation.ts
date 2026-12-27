@@ -1,5 +1,7 @@
 import { isValid, parseISO } from 'date-fns'
 
+import { missingFieldMessage } from '#/features/sirc/lib/missing-field-message'
+
 export const identityStepFields = [
   [
     'paternalSurname',
@@ -16,18 +18,18 @@ export const identityStepFields = [
 export type IdentityField = (typeof identityStepFields)[number][number]
 type IdentityValues = Record<IdentityField, string>
 
-const required: Partial<Record<IdentityField, string>> = {
-  paternalSurname: 'Primer apellido',
-  givenNames: 'Nombre(s)',
-  occupation: 'Ocupación',
-  curp: 'CURP',
-  sex: 'Sexo',
-  electorKey: 'Clave de elector',
-  birthCountryId: 'País de nacimiento',
-  birthStateName: 'Estado de nacimiento',
-  birthMunicipalityName: 'Municipio de nacimiento',
-  birthDate: 'Fecha de nacimiento',
-}
+const requiredFields: ReadonlySet<IdentityField> = new Set([
+  'paternalSurname',
+  'givenNames',
+  'occupation',
+  'curp',
+  'sex',
+  'electorKey',
+  'birthCountryId',
+  'birthStateName',
+  'birthMunicipalityName',
+  'birthDate',
+])
 
 export function identityStepErrors(
   values: IdentityValues,
@@ -37,8 +39,8 @@ export function identityStepErrors(
   const errors: Partial<Record<IdentityField, string>> = {}
   for (const field of identityStepFields[step] ?? []) {
     const value = values[field].trim()
-    if (required[field] && !value) {
-      errors[field] = `${required[field]}: dato obligatorio.`
+    if (requiredFields.has(field) && !value) {
+      errors[field] = missingFieldMessage(field)
       continue
     }
     if (!value) continue

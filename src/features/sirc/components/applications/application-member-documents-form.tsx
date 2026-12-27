@@ -13,6 +13,7 @@ import { Skeleton } from '#/components/ui/skeleton'
 import { applicationDocumentRequirementsQueryOptions } from '#/features/sirc/api/applications.api'
 import { ApplicationDocumentUploader } from '#/features/sirc/components/applications/application-document-uploader'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { roleLabel } from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDocumentRequirements } from '#/features/sirc/types/application-editor.types'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
@@ -159,8 +160,4 @@ function DocumentRequirementsSkeleton() {
       </div>
     </div>
   )
-}
-
-function roleLabel(role: Member['role']): string {
-  return role === 'primary' ? 'Propietaria' : 'Suplente'
 }

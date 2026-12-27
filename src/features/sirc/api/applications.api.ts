@@ -337,7 +337,7 @@ export async function generateApplicationReceipt(
   )
   const receipt = applicationReceiptResponseSchema.parse(response).data.receipt
   if (receipt === null) {
-    throw new Error('La API no devolvió el comprobante generado.')
+    throw new Error('El servidor no devolvió el comprobante generado.')
   }
 
   return receipt

@@ -61,6 +61,7 @@ import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert
 import { residenceDuration } from '#/features/sirc/lib/residence-duration'
 import { normalizeDateOnly } from '#/features/sirc/lib/date-only'
 import { getEditingIdentity } from '#/features/sirc/api/editing-identity.api'
+import { missingFieldMessage } from '#/features/sirc/lib/missing-field-message'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
 
@@ -70,7 +71,7 @@ type Member = Registration['members'][number]
 const sexItems = [
   { label: 'MUJER', value: 'female' },
   { label: 'HOMBRE', value: 'male' },
-  { label: 'NO BINARIO', value: 'non_binary' },
+  { label: 'PERSONA NO BINARIA', value: 'non_binary' },
 ]
 
 const uppercase = (value: string) => value.toLocaleUpperCase('es-MX')
@@ -503,7 +504,7 @@ export function ApplicationMemberDetailsForm({
         validators={{
           onSubmit: ({ value }) => {
             if (textFieldSteps[name] !== step) return undefined
-            if (required && !value.trim()) return `${label}: dato obligatorio.`
+            if (required && !value.trim()) return missingFieldMessage(name)
             if (
               name === 'curp' &&
               value &&
@@ -598,7 +599,7 @@ export function ApplicationMemberDetailsForm({
             variant="outline"
             onClick={() => setIdentityLoadAttempt((attempt) => attempt + 1)}
           >
-            Volver a cargar datos
+            Reintentar
           </Button>
         ) : null}
 
@@ -748,7 +749,7 @@ export function ApplicationMemberDetailsForm({
                   validators={{
                     onSubmit: ({ value }) => {
                       if (!value) {
-                        return 'La fecha de nacimiento es obligatoria.'
+                        return 'Falta la fecha de nacimiento.'
                       }
                       return isIsoCalendarDate(value)
                         ? undefined
@@ -882,7 +883,7 @@ export function ApplicationMemberDetailsForm({
                   validators={{
                     onSubmit: ({ value }) => {
                       if (!value) {
-                        return 'La fecha de inicio de residencia es obligatoria.'
+                        return 'Falta la fecha de inicio de residencia.'
                       }
                       const selectedDate = parseISO(value)
                       if (!isValid(selectedDate)) {
@@ -1100,7 +1101,7 @@ export function ApplicationMemberDetailsForm({
                 </form.Subscribe>
 
                 {member.role === 'primary' ? (
-                  <TextField name="ballotNickname" label="Sobrenombre o mote" />
+                  <TextField name="ballotNickname" label="Sobrenombre" />
                 ) : null}
               </div>
 

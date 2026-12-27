@@ -201,7 +201,7 @@ describe('mensajes de revisión previa', () => {
         registrations,
         process,
       ),
-    ).toBe('Distrito IV · Durango · Propietario: Falta el acta de nacimiento.')
+    ).toBe('Distrito IV · Durango · Propietaria: Falta el acta de nacimiento.')
     expect(
       prevalidationIssueMessage(
         { ...issue, path: 'registrations.92.members.substitute.documents.birth' },
@@ -226,7 +226,7 @@ describe('mensajes de revisión previa', () => {
         process,
       ),
     ).toBe(
-      'Representación proporcional, posición 2 · Propietario: Falta el acta de nacimiento.',
+      'Representación proporcional, posición 2 · Propietaria: Falta el acta de nacimiento.',
     )
   })
 
@@ -303,7 +303,7 @@ describe('candidacy slots', () => {
       kind: 'municipality',
       label: 'Municipio 35',
       headName: null,
-      mark: '#35',
+      mark: 'N.º 35',
       markLabel: 'Municipio',
     })
     expect(

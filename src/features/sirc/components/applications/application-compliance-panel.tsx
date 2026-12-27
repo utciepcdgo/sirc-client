@@ -109,7 +109,7 @@ export function ApplicationCompliancePanel({
           onClick={() => void query.refetch()}
         >
           <RotateCwIcon aria-hidden="true" data-icon="inline-start" />
-          Volver a consultar
+          Reintentar
         </Button>
       </div>
     )
@@ -178,7 +178,7 @@ export function ApplicationCompliancePanel({
             {group.measures.length > 0 ? (
               <SummaryList
                 title="Mínimos generales por elección"
-                description="Sólo las fórmulas acreditadas cuentan para el mínimo."
+                description="Solo las fórmulas acreditadas cuentan para el mínimo."
                 accreditation
                 nested
                 items={group.measures.map((item, index) => ({
@@ -464,7 +464,7 @@ function CaptureMetrics({
           <dl className="grid grid-cols-2 gap-4 @md/compliance:grid-cols-4">
             <Metric label="Mujeres" value={bySex.female} />
             <Metric label="Hombres" value={bySex.male} />
-            <Metric label="No binario" value={bySex.non_binary} />
+            <Metric label="Personas no binarias" value={bySex.non_binary} />
             <Metric label="Por capturar" value={bySex.pending} />
           </dl>
         </CardContent>

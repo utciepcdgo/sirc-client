@@ -177,7 +177,7 @@ export function ApplicationDraftOverview({
       : hasDirectAccess)
   const canEditSharedDocuments = canEdit && canAccessSharedDocuments
   const presentationLabel = hasReceipt
-    ? 'Consultar acuse'
+    ? 'Consultar comprobante'
     : !canPresent
       ? 'Documentos de la solicitud'
       : process?.status === 'open' ||
@@ -287,7 +287,7 @@ export function ApplicationDraftOverview({
           <AlertDescription>
             {isCorrection
               ? 'El expediente original conserva los datos y documentos presentados. El IEPC revisará los cambios de cada candidatura.'
-              : 'La solicitud anterior no cambia hasta que el IEPC resuelva el reemplazo.'}
+              : 'La solicitud anterior no cambia hasta que el IEPC resuelva la sustitución.'}
           </AlertDescription>
         </Alert>
       ) : canEdit ? (
@@ -344,8 +344,8 @@ export function ApplicationDraftOverview({
                   <p className="mt-1 text-sm text-muted-foreground">
                     {visibleRegistrations.length}{' '}
                     {visibleRegistrations.length === 1
-                      ? 'registro integrado'
-                      : 'registros integrados'}
+                      ? 'candidatura'
+                      : 'candidaturas'}
                   </p>
                 </div>
                 {canEdit &&
@@ -486,8 +486,8 @@ function RegistrationSubjectAlert({
               ? 'Incluye los cargos y caracteres siglados a los partidos autorizados.'
               : 'Incluye los cargos y caracteres siglados a los partidos autorizados. La cuenta no puede presentar esta solicitud.'
             : isCommonCandidacy
-              ? 'Capture los cargos y caracteres que le corresponden según el siglado aprobado.'
-              : 'Admite los cargos y caracteres asignados al Partido Politico en el siglado aprobado.'}
+              ? 'Admite los cargos y caracteres que corresponden al partido según el siglado aprobado.'
+              : 'Admite los cargos y caracteres asignados al partido político en el siglado aprobado.'}
         </AlertDescription>
       </Alert>
     )
@@ -511,7 +511,7 @@ function RegistrationSubjectAlert({
       <UserRoundIcon aria-hidden="true" />
       <AlertTitle>Solicitud de candidatura independiente</AlertTitle>
       <AlertDescription>
-        Se limita a la demarcación autorizada.
+        Se limita a la demarcación acreditada.
       </AlertDescription>
     </Alert>
   )
@@ -562,7 +562,7 @@ function registrationActorName(
     return (
       process?.political_parties.find(
         (item) => item.id === application.political_party_id,
-      )?.name ?? `Partido político #${application.political_party_id}`
+      )?.name ?? `Partido político n.º ${application.political_party_id}`
     )
   }
 
@@ -572,7 +572,7 @@ function registrationActorName(
       process?.nomination_assignments.find(
         (item) => item.alliance_id === application.alliance_id,
       )?.alliance_name ??
-      `Convenio #${application.alliance_id}`
+      `Convenio n.º ${application.alliance_id}`
     )
   }
 
@@ -580,7 +580,7 @@ function registrationActorName(
     process?.independent_applicants.find(
       (item) => item.id === application.independent_applicant_id,
     )?.applicant_name ??
-    `Candidatura independiente #${application.independent_applicant_id}`
+    `Candidatura independiente n.º ${application.independent_applicant_id}`
   )
 }
 

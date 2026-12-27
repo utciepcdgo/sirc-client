@@ -292,10 +292,10 @@ export function ApplicationSubmissionPanel({
               <dl className="grid overflow-hidden rounded-md border">
                 <ConfirmationDatum
                   label="Solicitud"
-                  value={`#${application.id}`}
+                  value={`N.º ${application.id}`}
                 />
                 <ConfirmationDatum
-                  label="Registros de candidatura"
+                  label="Candidaturas"
                   value={String(application.registrations.length)}
                 />
                 <ConfirmationDatum
@@ -386,9 +386,9 @@ function SubmittedApplicationPanel({
         generated,
       )
       if (generated.status === 'ready') {
-        toast.success('Acuse disponible.')
+        toast.success('Comprobante disponible.')
       } else {
-        toast.error(generated.message ?? 'No se pudo preparar el acuse.')
+        toast.error(generated.message ?? 'No se pudo preparar el comprobante.')
       }
     },
   })
@@ -426,7 +426,7 @@ function SubmittedApplicationPanel({
             className="size-4 text-muted-foreground"
           />
           <h3 id="application-receipt-title" className="text-sm font-semibold">
-            Acuse de presentación
+            Comprobante de presentación
           </h3>
         </div>
 
@@ -447,7 +447,7 @@ function SubmittedApplicationPanel({
           <ReceiptDatum label="Sujeto de registro" value={actorName} />
           <ReceiptDatum label="Proceso electoral" value={processName} />
           <ReceiptDatum
-            label="Registros de candidatura"
+            label="Candidaturas"
             value={String(application.registrations.length)}
           />
           <ReceiptDatum
@@ -470,7 +470,7 @@ function SubmittedApplicationPanel({
           ) : (
             <FileSpreadsheetIcon aria-hidden="true" />
           )}
-          <AlertTitle>Archivo del acuse</AlertTitle>
+          <AlertTitle>Archivo del comprobante</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-3">
             <p>{receiptDescription(receipt, receiptQuery.isLoading)}</p>
             {receipt?.status === 'ready' ? (
@@ -498,7 +498,7 @@ function SubmittedApplicationPanel({
                   ) : (
                     <DownloadIcon data-icon="inline-start" />
                   )}
-                  Descargar acuse (.xlsx)
+                  Descargar comprobante (.xlsx)
                 </Button>
               ) : (
                 <Button
@@ -520,8 +520,8 @@ function SubmittedApplicationPanel({
                     <RefreshCwIcon data-icon="inline-start" />
                   )}
                   {receipt?.status === 'failed'
-                    ? 'Volver a generar el acuse'
-                    : 'Generar acuse'}
+                    ? 'Volver a generar el comprobante'
+                    : 'Generar comprobante'}
                 </Button>
               )
             ) : null}
@@ -631,10 +631,10 @@ function receiptDescription(
   isLoading: boolean,
 ): string {
   if (isLoading) {
-    return 'Cargando acuse…'
+    return 'Cargando comprobante…'
   }
   if (!receipt) {
-    return 'El acuse aún no se ha generado. La solicitud ya está presentada.'
+    return 'El comprobante aún no se ha generado. La solicitud ya está presentada.'
   }
 
   return matchReceiptStatus(receipt)
@@ -643,13 +643,13 @@ function receiptDescription(
 function matchReceiptStatus(receipt: ApplicationReceipt): string {
   switch (receipt.status) {
     case 'pending':
-      return 'Preparando el acuse con los datos y anexos recibidos…'
+      return 'Preparando el comprobante con los datos y anexos recibidos…'
     case 'ready':
       return 'Incluye el folio, la fecha y hora de registro, el sujeto de registro, las candidaturas y la lista de anexos recibidos.'
     case 'failed':
       return (
         receipt.message ??
-        'No se pudo generar el acuse. La solicitud ya está presentada.'
+        'No se pudo generar el comprobante. La solicitud ya está presentada.'
       )
   }
 }

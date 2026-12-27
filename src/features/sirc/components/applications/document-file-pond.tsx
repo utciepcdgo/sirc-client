@@ -45,7 +45,7 @@ export function DocumentFilePond({
         pond.locale = {
           ...locale,
           descriptionBrowse: '',
-          descriptionBrowseDrop: 'Arrastra el archivo a este recuadro',
+          descriptionBrowseDrop: 'Arrastrar el archivo a este recuadro',
         }
         pond.accept = accept
         pond.maxFiles = 1

@@ -46,7 +46,7 @@ export function registrationActor(
 
     return {
       name:
-        party?.name ?? `Partido político #${application.political_party_id}`,
+        party?.name ?? `Partido político n.º ${application.political_party_id}`,
       type: 'Partido político',
       parties: party
         ? [
@@ -81,7 +81,7 @@ export function registrationActor(
       application.alliance?.name ?? assignments.at(0)?.alliance_name
 
     return {
-      name: allianceName ?? `Convenio #${application.alliance_id}`,
+      name: allianceName ?? `Convenio n.º ${application.alliance_id}`,
       type: allianceTypeLabel(application.alliance?.type),
       parties: uniqueParties(assignments),
     }
@@ -94,7 +94,7 @@ export function registrationActor(
   return {
     name:
       independentApplicant?.applicant_name ??
-      `Candidatura independiente #${application.independent_applicant_id}`,
+      `Candidatura independiente n.º ${application.independent_applicant_id}`,
     type: 'Candidatura independiente',
     parties: [],
   }
