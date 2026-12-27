@@ -10,6 +10,7 @@ import type { Country } from '#/features/sirc/types/application.types'
 
 export function CountryCombobox({
   countries,
+  describedBy,
   id,
   invalid,
   loading,
@@ -17,6 +18,7 @@ export function CountryCombobox({
   value,
 }: {
   countries: Country[]
+  describedBy?: string
   id: string
   invalid: boolean
   loading: boolean
@@ -43,7 +45,8 @@ export function CountryCombobox({
         className="w-full"
         placeholder={loading ? 'Cargando países…' : 'Buscar país'}
         triggerLabel="Mostrar países"
-        aria-invalid={invalid}
+        aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         autoComplete="country-name"
         disabled={loading}
       />

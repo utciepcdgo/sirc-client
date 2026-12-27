@@ -12,6 +12,7 @@ import {
   EmptyTitle,
 } from '#/components/ui/empty'
 import { PendingApplications } from '#/features/sirc/components/home/pending-applications'
+import { formatDateOnly } from '#/features/sirc/lib/date-only'
 import { formatRegistrationDeadline } from '#/features/sirc/lib/registration-countdown'
 
 export const Route = createFileRoute('/_portal/')({
@@ -77,7 +78,7 @@ function DashboardPage() {
                 label="Jornada electoral"
                 dateTime={process.election_date}
               >
-                {formatDate(process.election_date)}
+                {formatDateOnly(process.election_date)}
               </CalendarDate>
             </dl>
           </section>
@@ -117,12 +118,6 @@ function CalendarDate({
         <time dateTime={dateTime}>{children}</time>
       </dd>
     </div>
-  )
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(
-    new Date(value),
   )
 }
 

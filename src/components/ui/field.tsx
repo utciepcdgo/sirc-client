@@ -181,7 +181,7 @@ function FieldError({
   errors?: Array<{ message?: string } | undefined>
 }) {
   const content = useMemo(() => {
-    if (children) {
+    if (Array.isArray(children) ? children.length : children) {
       return children
     }
 
