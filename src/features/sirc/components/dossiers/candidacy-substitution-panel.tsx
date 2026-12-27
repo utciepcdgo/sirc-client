@@ -160,7 +160,7 @@ export function CandidacyChangeOrigin({
         }
         nativeButton={false}
       >
-        Consultar registro anterior
+        Consultar candidatura anterior
       </Button>
       {substitution.origin_registration_id &&
       substitution.origin_application_id &&
@@ -211,7 +211,7 @@ export function CandidacyChangeDialog({
     ? 'Corregir datos'
     : individual
       ? 'Iniciar sustitución'
-      : 'Iniciar sustitución del registro'
+      : 'Iniciar sustitución de la candidatura'
   const destinations = [
     {
       value: 'new',
@@ -331,7 +331,7 @@ export function CandidacyChangeDialog({
           <DialogDescription>
             {member
               ? `${roleLabel(member.role)} · ${member.name}`
-              : 'El registro anterior no cambia hasta que el IEPC apruebe el reemplazo.'}
+              : 'La candidatura anterior no cambia hasta que el IEPC apruebe la sustitución.'}
           </DialogDescription>
         </DialogHeader>
 

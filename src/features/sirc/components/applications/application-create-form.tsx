@@ -84,7 +84,7 @@ export function ApplicationCreateForm({ context }: { context: SircContext }) {
       await queryClient.invalidateQueries({
         queryKey: sircQueryKeys.applications(),
       })
-      toast.success(`Borrador #${application.id} creado.`)
+      toast.success(`Borrador n.º ${application.id} creado.`)
       await navigate({
         to: '/solicitudes/$applicationId',
         params: { applicationId: String(application.id) },
@@ -469,7 +469,7 @@ function RegistrationScope({
         <ScopeHeading
           count={1}
           description="Demarcación acreditada para esta candidatura independiente."
-          title="Alcance acreditado"
+          title="Demarcación acreditada"
         />
         <div className="mt-4 grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
           <Card size="sm">
@@ -665,7 +665,7 @@ function DemarcationCard({ demarcation }: { demarcation: Demarcation }) {
                 slot.hasSubstitute ? 'grid-cols-2' : 'grid-cols-1',
               )}
             >
-              <PartyRole assignment={slot.primary} role="Propietario" />
+              <PartyRole assignment={slot.primary} role="Propietaria" />
               {slot.hasSubstitute ? (
                 <PartyRole assignment={slot.substitute} role="Suplente" />
               ) : null}
@@ -682,7 +682,7 @@ function PartyRole({
   role,
 }: {
   assignment?: PartyReference
-  role: 'Propietario' | 'Suplente'
+  role: 'Propietaria' | 'Suplente'
 }) {
   const label = assignment?.acronym ?? assignment?.name ?? 'Sin asignar'
 
@@ -905,7 +905,7 @@ function legislativeAvailability({
     return {
       available: true,
       label: 'Disponible',
-      description: `${accessibleNames || 'El partido acreditado'} tiene al menos una posición siglada en esta fórmula.`,
+      description: `${accessibleNames || 'El partido acreditado'} tiene al menos un carácter siglado en esta fórmula.`,
       tone: 'success',
     }
   }

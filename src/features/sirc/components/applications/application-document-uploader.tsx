@@ -132,7 +132,7 @@ export function ApplicationDocumentUploader({
   const currentName =
     current?.original_name ??
     current?.name ??
-    (current ? `Documento #${current.id}` : null)
+    (current ? `Documento n.º ${current.id}` : null)
   const replacing = current !== null && replacementOpen && !disabled
   const pickerVisible = !disabled && (current === null || replacing)
   const canPickFile = pickerVisible && file === null && !mutation.isPending

@@ -113,7 +113,7 @@ export function registrationTerritory(
         : `Municipio ${registration.municipality_id}`,
       headName: null,
       markLabel: 'Municipio',
-      mark: municipalityName ?? `#${registration.municipality_id}`,
+      mark: municipalityName ?? `N.º ${registration.municipality_id}`,
     }
   }
 
@@ -136,7 +136,7 @@ export function registrationActorLabel(
       process.nomination_assignments.find(
         (item) => item.alliance_id === application.alliance_id,
       )?.alliance_name ??
-      `#${application.alliance_id}`
+      `n.º ${application.alliance_id}`
     const actorType =
       application.alliance?.type === 'common_candidacy'
         ? 'Candidatura común'
@@ -150,14 +150,14 @@ export function registrationActorLabel(
       (item) => item.id === application.political_party_id,
     )
 
-    return `${party?.name ?? `#${application.political_party_id}`}`
+    return `${party?.name ?? `n.º ${application.political_party_id}`}`
   }
 
   const applicant = process.independent_applicants.find(
     (item) => item.id === application.independent_applicant_id,
   )
 
-  return `Candidatura independiente ${applicant?.applicant_name ?? `#${application.independent_applicant_id}`}`
+  return `Candidatura independiente ${applicant?.applicant_name ?? `n.º ${application.independent_applicant_id}`}`
 }
 
 export function allianceAssignmentsForParty(
@@ -301,7 +301,7 @@ export function candidacyContextLabel(
 }
 
 export function roleLabel(value: string): string {
-  return value === 'primary' ? 'Propietario' : 'Suplente'
+  return value === 'primary' ? 'Propietaria' : 'Suplente'
 }
 
 export function registrationRoleAccess(

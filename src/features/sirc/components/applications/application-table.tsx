@@ -61,7 +61,7 @@ export function ApplicationTable({
     columnHelper.accessor('folio', {
       header: 'Solicitud',
       cell: ({ row, getValue }) => {
-        const label = getValue() ?? `Borrador #${row.original.id}`
+        const label = getValue() ?? `Borrador n.º ${row.original.id}`
 
         return (
           <Link

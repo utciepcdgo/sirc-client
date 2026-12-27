@@ -15,6 +15,7 @@ import {
   normalizePlace,
 } from '#/features/sirc/lib/civil-geography'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import { fieldAria, fieldErrorId } from '#/features/sirc/lib/capture-form'
 
 export type PlaceField = {
   name: string
@@ -30,6 +31,7 @@ function PlaceInput({
   loading,
   disabled,
   free,
+  error = field.state.meta.errors.map(String).at(0),
   onChange,
 }: {
   field: PlaceField
@@ -38,6 +40,7 @@ function PlaceInput({
   loading: boolean
   disabled?: boolean
   free?: boolean
+  error?: string
   onChange: (value: string) => void
 }) {
   const selected =
@@ -45,14 +48,14 @@ function PlaceInput({
       (name) => normalizePlace(name) === normalizePlace(field.state.value),
     ) ?? field.state.value
   return (
-    <Field data-disabled={disabled} data-invalid={!field.state.meta.isValid}>
+    <Field data-disabled={disabled} data-invalid={Boolean(error)}>
       <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
       {free ? (
         <Input
           id={field.name}
           value={field.state.value}
           onBlur={field.handleBlur}
-          aria-invalid={!field.state.meta.isValid}
+          {...fieldAria(field.name, error)}
           onChange={(event) =>
             onChange(event.target.value.toLocaleUpperCase('es-MX'))
           }
@@ -68,7 +71,7 @@ function PlaceInput({
             id={field.name}
             className="w-full"
             disabled={disabled || loading}
-            aria-invalid={!field.state.meta.isValid}
+            {...fieldAria(field.name, error)}
             onBlur={field.handleBlur}
             placeholder={
               loading
@@ -91,7 +94,7 @@ function PlaceInput({
           </ComboboxContent>
         </Combobox>
       )}
-      <FieldError>{field.state.meta.errors.map(String)}</FieldError>
+      <FieldError id={fieldErrorId(field.name)}>{error}</FieldError>
     </Field>
   )
 }
@@ -101,12 +104,16 @@ export function CivilPlaceFields({
   municipalityField,
   foreign = false,
   residence = false,
+  stateError,
+  municipalityError,
   onStateChange,
 }: {
   stateField: PlaceField
   municipalityField: PlaceField
   foreign?: boolean
   residence?: boolean
+  stateError?: string
+  municipalityError?: string
   onStateChange?: () => void
 }) {
   const query = useQuery({ ...civilGeographyQueryOptions(), enabled: !foreign })
@@ -122,6 +129,7 @@ export function CivilPlaceFields({
       ) : null}
       <PlaceInput
         field={stateField}
+        error={stateError}
         label={
           foreign
             ? 'Estado, provincia o departamento'
@@ -142,6 +150,7 @@ export function CivilPlaceFields({
       />
       <PlaceInput
         field={municipalityField}
+        error={municipalityError}
         label={
           foreign
             ? 'Ciudad o localidad'

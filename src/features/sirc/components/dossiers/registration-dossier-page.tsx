@@ -59,7 +59,10 @@ import {
   FormulaSubstitutionAction,
   SubstitutionBadge,
 } from '#/features/sirc/components/dossiers/candidacy-substitution-panel'
-import { candidacyContextLabel } from '#/features/sirc/lib/candidacy-slots'
+import {
+  candidacyContextLabel,
+  roleLabel,
+} from '#/features/sirc/lib/candidacy-slots'
 import {
   documentTypeLabel,
   groupReceivedDocuments,
@@ -143,7 +146,7 @@ export function RegistrationDossierPage({
             <p className="text-base font-medium tabular-nums">
               {dossier.application.folio
                 ? `Solicitud ${dossier.application.folio}`
-                : `Solicitud N.º ${dossier.application.id}`}
+                : `Solicitud n.º ${dossier.application.id}`}
             </p>
             <RegistrationStatusBadge status={dossier.registration.status} />
             <SubstitutionBadge dossier={dossier} />
@@ -331,7 +334,7 @@ function MemberHeading({
   return (
     <div className="flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
       <span className="text-sm text-muted-foreground">
-        {role === 'primary' ? 'Propietario' : 'Suplencia'}
+        {roleLabel(role)}
       </span>
       <h3 className="min-w-0 wrap-anywhere font-medium">{name}</h3>
       {historical ? <Badge variant="outline">Versión anterior</Badge> : null}
@@ -407,7 +410,7 @@ function MemberReadOnlyDetails({
     ['Estado de residencia', details?.address_state_name],
     ['Municipio de residencia', details?.address_municipality_name],
     ['Calle', details?.address_street],
-    ['Colonia', details?.address_neighborhood],
+    ['Colonia o localidad', details?.address_neighborhood],
     ['Número exterior', details?.address_exterior_number],
     ['Número interior', details?.address_interior_number],
     ['Residencia desde', shortCivilDate(residenceDate)],
@@ -453,7 +456,7 @@ function shortCivilDate(value: unknown) {
 function dossierGenderLabel(value: string) {
   if (value === 'female') return 'Mujer'
   if (value === 'male') return 'Hombre'
-  if (value === 'non_binary') return 'No binario'
+  if (value === 'non_binary') return 'Persona no binaria'
   return undefined
 }
 

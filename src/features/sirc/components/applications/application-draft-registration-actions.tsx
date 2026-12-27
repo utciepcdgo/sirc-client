@@ -68,7 +68,7 @@ export function ApplicationDraftRegistrationActions({
       void queryClient.invalidateQueries({
         queryKey: [...sircQueryKeys.applications(), 'list'],
       })
-      toast.success('Registro retirado del borrador.')
+      toast.success('Candidatura quitada del borrador.')
     } catch (error) {
       if (
         error instanceof ApiError &&
@@ -86,7 +86,7 @@ export function ApplicationDraftRegistrationActions({
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger
           ref={triggerRef}
-          aria-label={`Acciones del registro: ${label}`}
+          aria-label={`Acciones de la candidatura: ${label}`}
           render={
             <Button
               variant="outline"
@@ -127,18 +127,18 @@ export function ApplicationDraftRegistrationActions({
           <AlertDialogHeader>
             <AlertDialogTitle>Quitar del borrador: {label}</AlertDialogTitle>
             <AlertDialogDescription>
-              Se eliminarán los datos y documentos de este registro.{' '}
+              Se eliminarán los datos y documentos de esta candidatura.{' '}
               {isSubstitution
-                ? 'El registro anterior no cambiará.'
-                : 'Los demás registros de la solicitud no cambiarán.'}
+                ? 'La candidatura anterior no cambiará.'
+                : 'Las demás candidaturas de la solicitud no cambiarán.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <ApiErrorAlert
-            title="No se quitó el registro"
+            title="No se quitó la candidatura"
             error={
               conflict
                 ? new Error(
-                    'El borrador cambió. Para quitar el registro, se debe cerrar este aviso y confirmar con los datos actualizados.',
+                    'El borrador cambió. Para quitar la candidatura, se debe cerrar este aviso y confirmar con los datos actualizados.',
                   )
                 : mutation.error
             }
@@ -155,7 +155,7 @@ export function ApplicationDraftRegistrationActions({
             >
               {mutation.isPending ? <Spinner data-icon="inline-start" /> : null}
               {mutation.isPending
-                ? 'Quitando registro…'
+                ? 'Quitando candidatura…'
                 : 'Quitar del borrador'}
             </AlertDialogAction>
           </AlertDialogFooter>

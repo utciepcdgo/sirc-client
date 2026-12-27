@@ -1,3 +1,4 @@
+import { isValid, parseISO } from 'date-fns'
 import { z } from 'zod'
 
 const dateSchema = z.iso.date()
@@ -12,6 +13,14 @@ export function normalizeDateOnly(value: string): string {
     if (dateSchema.safeParse(date).success) return date
   }
   return trimmed
+}
+
+/** Muestra una fecha civil sin convertirla desde UTC a la zona del navegador. */
+export function formatDateOnly(value: string): string {
+  const date = parseISO(normalizeDateOnly(value))
+  return isValid(date)
+    ? new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(date)
+    : value
 }
 
 export const residenceDateInputSchema = z.preprocess(

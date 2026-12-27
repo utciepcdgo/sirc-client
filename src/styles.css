@@ -88,8 +88,9 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
   --success: oklch(0.43 0.14 151);
   --success-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
+  /* Contraste no textual: 3:1 como mínimo (WCAG 1.4.11). */
+  --input: oklch(0.63 0 0);
+  --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -103,7 +104,7 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --sidebar-ring: oklch(0.556 0 0);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
 }
@@ -132,7 +133,7 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
   --success: oklch(0.72 0.14 151);
   --success-foreground: oklch(0.145 0 0);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --input: oklch(1 0 0 / 35%);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -254,7 +255,7 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
   );
   --base-accent: oklch(0.94 calc(var(--base-chroma) * 0.85) var(--base-hue));
   --base-border: oklch(0.89 calc(var(--base-chroma) * 0.85) var(--base-hue));
-  --base-input: var(--base-border);
+  --base-input: oklch(0.62 calc(var(--base-chroma) * 0.85) var(--base-hue));
   --base-sidebar: oklch(0.965 calc(var(--base-chroma) * 0.85) var(--base-hue));
   --base-sidebar-foreground: var(--base-foreground);
   --base-sidebar-accent: oklch(
@@ -283,7 +284,7 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
   );
   --base-accent: oklch(0.295 calc(var(--base-chroma) * 1.05) var(--base-hue));
   --base-border: oklch(1 0 0 / 10%);
-  --base-input: oklch(1 0 0 / 15%);
+  --base-input: oklch(1 0 0 / 35%);
   --base-sidebar: oklch(0.18 calc(var(--base-chroma) * 1.05) var(--base-hue));
   --base-sidebar-foreground: var(--base-foreground);
   --base-sidebar-accent: oklch(
@@ -424,7 +425,7 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
 
   html {
@@ -461,6 +462,15 @@ FORM: Operate; SII's calm, precise, trustworthy system, tuned for expedientes.
     color: var(--primary-foreground);
     background: var(--primary);
   }
+}
+
+/* Los componentes de src/components/ui declaran el anillo con transparencia
+   (`ring-ring/50`), que no alcanza 3:1. Esta regla queda fuera de las capas de
+   Tailwind para darle color sólido en un solo lugar. */
+:focus-visible,
+[data-slot='attachment']:focus-within,
+[data-slot='input-group']:has([data-slot='input-group-control']:focus-visible) {
+  --tw-ring-color: var(--ring);
 }
 
 html,
@@ -532,20 +542,6 @@ body,
   font-weight: 650;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-}
-
-.deadline-rail {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-top: 1px solid var(--border);
-}
-
-.deadline-rail > div {
-  padding: 1rem;
-}
-
-.deadline-rail > div + div {
-  border-left: 1px solid var(--border);
 }
 
 .filter-bar {
@@ -629,14 +625,8 @@ file-pond[data-sirc-document-picker]::part(source-description-element) {
     flex-direction: column;
   }
 
-  .deadline-rail,
   .filter-bar {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .deadline-rail > div + div {
-    border-top: 1px solid var(--border);
-    border-left: 0;
   }
 }
 

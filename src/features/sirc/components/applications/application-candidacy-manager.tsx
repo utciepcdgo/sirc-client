@@ -464,8 +464,8 @@ export function ApplicationCandidacyManager({
                           </SelectContent>
                         </Select>
                         <FieldDescription id="proportional-formula-description">
-                          Cada posición incluye una candidatura propietaria y
-                          una suplencia.
+                          Cada posición incluye una persona propietaria y una
+                          suplente.
                         </FieldDescription>
                         <FieldError>
                           {submitted && !selectedProportionalPosition
