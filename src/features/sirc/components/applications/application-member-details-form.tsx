@@ -31,7 +31,6 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-  FieldTitle,
 } from '#/components/ui/field'
 import { Input } from '#/components/ui/input'
 import {
@@ -1114,7 +1113,9 @@ export function ApplicationMemberDetailsForm({
                       onCheckedChange={field.handleChange}
                     />
                     <FieldContent>
-                      <FieldTitle>Elección consecutiva</FieldTitle>
+                      <FieldLabel htmlFor={field.name}>
+                        Elección consecutiva
+                      </FieldLabel>
                       <FieldDescription>
                         La persona se postula para un nuevo periodo en el mismo
                         cargo.
@@ -1179,20 +1180,6 @@ export function ApplicationMemberDetailsForm({
       </form>
     </div>
   )
-}
-
-export function isMemberInformationComplete(member: Member): boolean {
-  const details = member.details
-  const requiredFields = [
-    details?.occupation,
-    details?.address_street,
-    details?.address_exterior_number,
-    details?.address_neighborhood,
-    details?.address_municipality_name || details?.address_municipality_id,
-    details?.address_state_name,
-    details?.residence_started_on,
-  ]
-  return details !== null && requiredFields.every(Boolean)
 }
 
 function FormStepIndicator({

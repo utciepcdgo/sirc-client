@@ -5,6 +5,9 @@ import { Link } from '@tanstack/react-router'
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
+  CircleAlertIcon,
+  CircleCheckIcon,
+  CircleDashedIcon,
   FileTextIcon,
   FolderSearchIcon,
   LoaderCircleIcon,
@@ -48,15 +51,17 @@ import {
   getCandidateIdentitySuggestion,
   municipalitiesQueryOptions,
 } from '#/features/sirc/api/applications.api'
-import {
-  ApplicationMemberDetailsForm,
-  isMemberInformationComplete,
-} from '#/features/sirc/components/applications/application-member-details-form'
+import { ApplicationMemberDetailsForm } from '#/features/sirc/components/applications/application-member-details-form'
 import { ApplicationMemberDocumentsForm } from '#/features/sirc/components/applications/application-member-documents-form'
 import { ApplicationDraftRegistrationActions } from '#/features/sirc/components/applications/application-draft-registration-actions'
 import { CivilPlaceFields } from '#/features/sirc/components/applications/civil-place-fields'
 import { CountryCombobox } from '#/features/sirc/components/applications/country-combobox'
 import { ApiErrorAlert } from '#/features/sirc/components/shared/api-error-alert'
+import {
+  captureStateLabels,
+  memberCaptureState,
+} from '#/features/sirc/lib/candidacy-capture'
+import type { CaptureState } from '#/features/sirc/lib/candidacy-capture'
 import {
   candidacyContextLabel,
   registrationRoleAccess,
@@ -66,6 +71,7 @@ import {
 import { missingFieldMessage } from '#/features/sirc/lib/missing-field-message'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
+import { cn } from '#/lib/utils'
 import {
   identityStepErrors,
   identityStepFields,
@@ -100,6 +106,7 @@ export function ApplicationMemberEditor({
   canRemoveRegistration,
   canAccessSharedDocuments,
   canViewDossier,
+  onOpen,
 }: {
   application: ApplicationDraft
   registration: Registration
@@ -108,6 +115,7 @@ export function ApplicationMemberEditor({
   canRemoveRegistration: boolean
   canAccessSharedDocuments: boolean
   canViewDossier: boolean
+  onOpen: () => void
 }) {
   const [activeEditor, setActiveEditor] = useState<{
     role: MemberRole
@@ -150,10 +158,15 @@ export function ApplicationMemberEditor({
     ? registration.members.find((item) => item.role === activeRole)
     : undefined
 
+  function openEditor(role: MemberRole, mode: 'details' | 'documents') {
+    onOpen()
+    setActiveEditor({ role, mode, initialStep: 0 })
+  }
+
   return (
-    <article>
-      <div className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:gap-4 sm:px-5">
-        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:w-20 sm:text-center">
+    <article id={`candidatura-${registration.id}`} className="scroll-mt-20">
+      <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:block sm:w-24">
           {territory.kind === 'list' ? (
             <p className="mb-1 text-xs text-muted-foreground">
               {territory.markLabel}
@@ -162,16 +175,16 @@ export function ApplicationMemberEditor({
           <p
             className={`leading-none font-semibold tracking-tight ${
               territory.kind === 'district' || territory.kind === 'list'
-                ? 'text-3xl tabular-nums'
+                ? 'text-xl tabular-nums'
                 : 'mt-1 text-sm break-words'
             }`}
           >
             {territory.mark}
           </p>
           {territory.headName ? (
-            <Badge variant="outline" className="text-xs sm:mt-2">
+            <p className="text-xs text-muted-foreground sm:mt-1">
               {territory.headName}
-            </Badge>
+            </p>
           ) : null}
           {registration.list_position && territory.kind !== 'list' ? (
             <p className="mt-1 text-xs text-muted-foreground">
@@ -180,87 +193,81 @@ export function ApplicationMemberEditor({
           ) : null}
         </div>
 
-        <ul className="flex min-w-0 flex-1 flex-col justify-center gap-2.5">
+        <ul className="flex min-w-0 flex-1 flex-wrap gap-x-8 gap-y-3">
           {accesses.map((access) => {
             const member =
               canViewDossier || access.canCapture
                 ? registration.members.find((item) => item.role === access.role)
                 : undefined
-            const isComplete = member
-              ? isMemberInformationComplete(member)
-              : false
-            const statusText =
-              member?.person?.full_name ??
-              (access.canCapture
-                ? 'Pendiente de captura'
-                : `Asignado a ${access.assignedPartyName ?? 'otro partido'}`)
+            const state = memberCaptureState(member)
+            const name = member?.person?.full_name
+            const label = roleLabel(access.role)
+            const subject = `${label.toLocaleLowerCase('es-MX')}, ${demarcation}`
 
             return (
               <li
                 key={access.role}
-                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1"
+                className="flex min-w-0 flex-1 basis-64 flex-wrap items-center justify-between gap-x-3 gap-y-2"
               >
-                <div className="min-w-28 flex-1">
-                  <p className="text-xs text-muted-foreground">
-                    {roleLabel(access.role)}
-                  </p>
-                  <p className="truncate text-sm font-medium">{statusText}</p>
+                <div className="min-w-32 flex-1">
+                  <p className="text-xs text-muted-foreground">{label}</p>
+                  {name ? (
+                    <p className="text-sm font-medium break-words">{name}</p>
+                  ) : null}
+                  {!access.canCapture ? (
+                    name ? null : (
+                      <p className="text-sm">
+                        {`Asignado a ${access.assignedPartyName ?? 'otro partido'}`}
+                      </p>
+                    )
+                  ) : canEdit || !member ? (
+                    <CaptureStateLabel state={state} />
+                  ) : null}
                 </div>
 
-                {member && canEdit && access.canCapture ? (
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-haspopup="dialog"
-                      onClick={() =>
-                        setActiveEditor({
-                          role: access.role,
-                          mode: 'details',
-                          initialStep: 0,
-                        })
-                      }
-                    >
-                      <PencilIcon data-icon="inline-start" />
-                      {isComplete ? 'Editar' : 'Completar'}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      aria-haspopup="dialog"
-                      disabled={!isComplete}
-                      onClick={() =>
-                        setActiveEditor({
-                          role: access.role,
-                          mode: 'documents',
-                          initialStep: 0,
-                        })
-                      }
-                    >
-                      <FileTextIcon data-icon="inline-start" />
-                      Documentos
-                    </Button>
+                {canEdit && access.canCapture ? (
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {state === 'complete' ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-haspopup="dialog"
+                          aria-label={`Editar ${subject}`}
+                          title="Editar"
+                          onClick={() => openEditor(access.role, 'details')}
+                        >
+                          <PencilIcon />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          aria-haspopup="dialog"
+                          aria-label={`Documentos: ${subject}`}
+                          onClick={() => openEditor(access.role, 'documents')}
+                        >
+                          <FileTextIcon data-icon="inline-start" />
+                          Documentos
+                        </Button>
+                      </>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        aria-haspopup="dialog"
+                        aria-label={`${member ? 'Completar' : 'Capturar'} ${subject}`}
+                        onClick={() => openEditor(access.role, 'details')}
+                      >
+                        {member ? (
+                          <PencilIcon data-icon="inline-start" />
+                        ) : (
+                          <UserPlusIcon data-icon="inline-start" />
+                        )}
+                        {member ? 'Completar' : 'Capturar'}
+                      </Button>
+                    )}
                   </div>
-                ) : !member && canEdit && access.canCapture ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-haspopup="dialog"
-                    className="shrink-0"
-                    onClick={() =>
-                      setActiveEditor({
-                        role: access.role,
-                        mode: 'details',
-                        initialStep: 0,
-                      })
-                    }
-                  >
-                    <UserPlusIcon data-icon="inline-start" />
-                    Capturar
-                  </Button>
                 ) : null}
               </li>
             )
@@ -391,6 +398,28 @@ export function ApplicationMemberEditor({
         </DialogContent>
       </Dialog>
     </article>
+  )
+}
+
+const captureStateIcons = {
+  missing: CircleDashedIcon,
+  incomplete: CircleAlertIcon,
+  complete: CircleCheckIcon,
+}
+
+function CaptureStateLabel({ state }: { state: CaptureState }) {
+  const Icon = captureStateIcons[state]
+
+  return (
+    <p
+      className={cn(
+        'flex items-center gap-1 text-xs',
+        state === 'incomplete' ? 'text-warning' : 'text-muted-foreground',
+      )}
+    >
+      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      {captureStateLabels[state]}
+    </p>
   )
 }
 
