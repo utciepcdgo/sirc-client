@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vitest'
-import { normalizeDateOnly, residenceDateInputSchema } from './date-only'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  formatDateOnly,
+  normalizeDateOnly,
+  residenceDateInputSchema,
+} from './date-only'
 import { applicationDraftUpdateSchema } from '../schemas/application-editor.schemas'
 
 describe('residence calendar dates', () => {
@@ -52,5 +56,23 @@ describe('residence calendar dates', () => {
     expect(
       result.registrations?.[0].members?.[0].details?.residence_started_on,
     ).toBe('2020-03-17')
+  })
+})
+
+describe('fecha de la jornada electoral', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
+  it.each(['2027-06-06', '2027-06-06T00:00:00.000000Z'])(
+    'muestra el mismo día al oeste y al este de UTC: %s',
+    (value) => {
+      for (const timeZone of ['America/Mexico_City', 'UTC', 'Asia/Tokyo']) {
+        vi.stubEnv('TZ', timeZone)
+        expect(formatDateOnly(value)).toBe('6 de junio de 2027')
+      }
+    },
+  )
+
+  it('conserva un valor que no es una fecha', () => {
+    expect(formatDateOnly('sin fecha')).toBe('sin fecha')
   })
 })

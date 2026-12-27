@@ -9,7 +9,6 @@ import {
   GitCompareArrowsIcon,
   HandshakeIcon,
   LockKeyholeIcon,
-  PlusIcon,
   FileSpreadsheetIcon,
   SendIcon,
   UserRoundIcon,
@@ -18,7 +17,6 @@ import {
 import { Alert, AlertDescription, AlertTitle } from '#/components/ui/alert'
 import { Badge } from '#/components/ui/badge'
 import { Button } from '#/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card'
 import {
   Dialog,
   DialogContent,
@@ -28,68 +26,23 @@ import {
   DialogTrigger,
 } from '#/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '#/components/ui/tabs'
-import {
-  Empty,
-  EmptyDescription,
-  EmptyContent,
-  EmptyHeader,
-  EmptyMedia,
-  EmptyTitle,
-} from '#/components/ui/empty'
 import { ApplicationCandidacyManager } from '#/features/sirc/components/applications/application-candidacy-manager'
 import { ApplicationCompliancePanel } from '#/features/sirc/components/applications/application-compliance-panel'
-import { ApplicationMemberEditor } from '#/features/sirc/components/applications/application-member-editor'
+import { ApplicationCandidacyList } from '#/features/sirc/components/applications/application-candidacy-list'
 import { ApplicationSubmissionPanel } from '#/features/sirc/components/applications/application-submission-panel'
 import { applicationComplianceQueryOptions } from '#/features/sirc/api/applications.api'
-import { allianceCaptureAccess } from '#/features/sirc/lib/alliance-capture-access'
+import { applicationCaptureAccess } from '#/features/sirc/lib/application-capture-access'
+import { captureProgress } from '#/features/sirc/lib/candidacy-capture'
 import { ApplicationStatusBadge } from '#/features/sirc/lib/application-status'
 import { ActorEmblems } from '#/features/sirc/components/shared/actor-emblems'
 import { registrationActor } from '#/features/sirc/lib/registration-actor'
 import {
-  officeLabel,
   registrationRoleAccess,
   registrationTerritory,
 } from '#/features/sirc/lib/candidacy-slots'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
-import type {
-  SircContext,
-  SircProcess,
-} from '#/features/sirc/types/context.types'
+import type { SircContext } from '#/features/sirc/types/context.types'
 import type { AuthUser } from '#/features/auth/types/auth.types'
-
-type Registration = ApplicationDraft['registrations'][number]
-
-const OFFICE_ORDER = [
-  'governor',
-  'local_deputy',
-  'municipal_president',
-  'municipal_syndic',
-  'municipal_councilor',
-]
-
-function officeOrderIndex(officeType: string): number {
-  const index = OFFICE_ORDER.indexOf(officeType)
-  return index === -1 ? OFFICE_ORDER.length : index
-}
-
-/** Group registrations by office/election type so the type is named once per
- * group instead of repeated on every row. */
-function groupRegistrationsByOffice(
-  registrations: Registration[],
-): Array<{ officeType: string; items: Registration[] }> {
-  const groups = new Map<string, Registration[]>()
-  for (const registration of registrations) {
-    const items = groups.get(registration.office_type) ?? []
-    items.push(registration)
-    groups.set(registration.office_type, items)
-  }
-  return [...groups.entries()]
-    .map(([officeType, items]) => ({ officeType, items }))
-    .sort(
-      (left, right) =>
-        officeOrderIndex(left.officeType) - officeOrderIndex(right.officeType),
-    )
-}
 
 export function ApplicationDraftOverview({
   application,
@@ -104,17 +57,13 @@ export function ApplicationDraftOverview({
   const process = context.processes.find(
     (item) => item.id === application.electoral_process_id,
   )
-  const access =
-    process && application.alliance_id !== null
-      ? allianceCaptureAccess(process, application.alliance_id)
-      : undefined
-  const managesProcess =
-    user.roles.includes('admin') ||
-    user.permissions.includes('sirc-process-manage')
-  const hasDirectAccess =
-    application.alliance_id === null ||
-    managesProcess ||
-    access?.canAccessDirectly === true
+  const {
+    alliance: access,
+    hasDirectAccess,
+    isSubstitution,
+    canUseExceptionalWindow,
+    canEdit,
+  } = applicationCaptureAccess(application, process, user)
   const canAccessSharedDocuments =
     hasDirectAccess ||
     (application.channel === 'online' &&
@@ -133,26 +82,10 @@ export function ApplicationDraftOverview({
           ),
         )
       : []
-  const registrationGroups = groupRegistrationsByOffice(visibleRegistrations)
   const substitutionRegistration = application.registrations.find(
     (registration) => registration.registration_type === 'substitution',
   )
-  const isSubstitution = substitutionRegistration !== undefined
   const isCorrection = substitutionRegistration?.is_data_correction === true
-  const isIndividualSubstitution = application.registrations.some(
-    (registration) => registration.substitution_target_role != null,
-  )
-  const canUseExceptionalWindow = isSubstitution && !isIndividualSubstitution
-  const canEdit =
-    application.status === 'draft' &&
-    (hasDirectAccess ||
-      (application.channel === 'online' &&
-        access?.hasDelegation === true &&
-        !isSubstitution)) &&
-    (process?.status === 'open' ||
-      (isSubstitution
-        ? canUseExceptionalWindow && process?.status === 'closed'
-        : process?.status === 'configured'))
   const canRemoveRegistration =
     canEdit &&
     (user.roles.includes('admin') ||
@@ -162,7 +95,7 @@ export function ApplicationDraftOverview({
           user.permissions.includes('sirc-process-manage'))))
   const capture =
     application.alliance_id !== null && process
-      ? allianceCaptureProgress(application, process)
+      ? captureProgress(application, process)
       : compliance?.capture
   const hasReceipt =
     application.status !== 'draft' &&
@@ -294,6 +227,12 @@ export function ApplicationDraftOverview({
         <RegistrationSubjectAlert
           application={application}
           delegated={access?.hasDelegation === true}
+          hasSharedSlots={
+            process?.nomination_assignments.some(
+              (item) =>
+                item.political_party_id === application.political_party_id,
+            ) === true
+          }
           canPresent={canPresent}
         />
       ) : null}
@@ -336,80 +275,17 @@ export function ApplicationDraftOverview({
           </TabsList>
         </div>
         <TabsContent value="candidaturas" className="min-w-0">
-          <Card>
-            <CardHeader className="border-b">
-              <div className="flex items-center justify-between gap-3">
-                <div>
-                  <CardTitle className="text-base">Candidaturas</CardTitle>
-                  <p className="mt-1 text-sm text-muted-foreground">
-                    {visibleRegistrations.length}{' '}
-                    {visibleRegistrations.length === 1
-                      ? 'candidatura'
-                      : 'candidaturas'}
-                  </p>
-                </div>
-                {canEdit &&
-                !isSubstitution &&
-                visibleRegistrations.length > 0 ? (
-                  <Button size="sm" onClick={() => setIsAddingCandidacy(true)}>
-                    <PlusIcon data-icon="inline-start" />
-                    Agregar
-                  </Button>
-                ) : null}
-              </div>
-            </CardHeader>
-            <CardContent className="px-0">
-              {visibleRegistrations.length === 0 ? (
-                <Empty className="border-0 py-12">
-                  <EmptyHeader>
-                    <EmptyMedia variant="icon">
-                      <FolderOpenIcon />
-                    </EmptyMedia>
-                    <EmptyTitle>Sin candidaturas</EmptyTitle>
-                    <EmptyDescription>
-                      Esta solicitud todavía no contiene candidaturas.
-                    </EmptyDescription>
-                  </EmptyHeader>
-                  {canEdit && !isSubstitution ? (
-                    <EmptyContent>
-                      <Button onClick={() => setIsAddingCandidacy(true)}>
-                        <PlusIcon data-icon="inline-start" />
-                        Agregar candidatura
-                      </Button>
-                    </EmptyContent>
-                  ) : null}
-                </Empty>
-              ) : process ? (
-                <div>
-                  {registrationGroups.map((group) => (
-                    <section key={group.officeType}>
-                      {registrationGroups.length > 1 ? (
-                        <div className="flex items-center justify-between gap-3 border-b bg-muted/40 px-5 py-2">
-                          <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-                            {officeLabel(group.officeType)}
-                          </h3>
-                        </div>
-                      ) : null}
-                      <div className="divide-y">
-                        {group.items.map((registration) => (
-                          <ApplicationMemberEditor
-                            key={registration.id}
-                            application={application}
-                            registration={registration}
-                            process={process}
-                            canEdit={canEdit}
-                            canAccessSharedDocuments={canAccessSharedDocuments}
-                            canViewDossier={hasDirectAccess}
-                            canRemoveRegistration={canRemoveRegistration}
-                          />
-                        ))}
-                      </div>
-                    </section>
-                  ))}
-                </div>
-              ) : null}
-            </CardContent>
-          </Card>
+          <ApplicationCandidacyList
+            application={application}
+            process={process}
+            registrations={visibleRegistrations}
+            canEdit={canEdit}
+            canAdd={canEdit && !isSubstitution}
+            canAccessSharedDocuments={canAccessSharedDocuments}
+            canViewDossier={hasDirectAccess}
+            canRemoveRegistration={canRemoveRegistration}
+            onAdd={() => setIsAddingCandidacy(true)}
+          />
         </TabsContent>
 
         {canAccessSharedDocuments && (
@@ -437,34 +313,15 @@ export function ApplicationDraftOverview({
   )
 }
 
-function allianceCaptureProgress(
-  application: ApplicationDraft,
-  process: SircProcess,
-) {
-  let expectedPeople = 0
-  let capturedPeople = 0
-
-  for (const registration of application.registrations) {
-    const accesses = registrationRoleAccess(application, registration, process)
-    for (const access of accesses) {
-      if (!access.canCapture || access.assignedPartyId === null) continue
-      expectedPeople++
-      if (registration.members.some((member) => member.role === access.role)) {
-        capturedPeople++
-      }
-    }
-  }
-
-  return { expected_people: expectedPeople, captured_people: capturedPeople }
-}
-
 function RegistrationSubjectAlert({
   application,
   delegated,
+  hasSharedSlots,
   canPresent,
 }: {
   application: ApplicationDraft
   delegated: boolean
+  hasSharedSlots: boolean
   canPresent: boolean
 }) {
   if (application.alliance_id !== null) {
@@ -494,6 +351,8 @@ function RegistrationSubjectAlert({
   }
 
   if (application.political_party_id !== null) {
+    if (!hasSharedSlots) return null
+
     return (
       <Alert className="border-information/30 bg-information/10">
         <Building2Icon aria-hidden="true" />

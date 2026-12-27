@@ -114,6 +114,11 @@ La paleta y los tokens provienen de `sii-client` (variables OKLCH en
 - **Background / Card:** superficies de trabajo y controles.
 - **Muted:** encabezados de tabla, estados deshabilitados y metadatos.
 - **Border:** divisores, bordes y estructura de un píxel.
+- **Input:** borde de campos e interruptores en reposo. Es más oscuro que Border
+  porque identifica un control: 3:1 como mínimo sobre su fondo (WCAG 1.4.11).
+- **Ring:** anillo y borde de foco, en color sólido y con 3:1 como mínimo.
+
+Input y Ring difieren de `sii-client` mientras no se lleve allá el mismo ajuste.
 
 **The Redundancy Rule.** El color nunca es la única señal: todo estado se
 comunica también con texto, icono o borde, para contraste AA y daltonismo.
@@ -150,6 +155,24 @@ apilan. Las tablas conservan su ancho útil mediante desplazamiento horizontal.
 En dispositivos de puntero grueso, botones, campos y selectores mantienen un
 área táctil mínima de 44px.
 
+### Inicio
+
+El orden responde a tres preguntas: qué falta, qué sigue en trámite y cuándo
+vence. Los pendientes van primero y solo el primero usa el botón primario. No se
+muestran datos que no cambian una decisión, como la zona horaria o el número de
+distritos.
+
+### Lista de candidaturas
+
+- Una fila por candidatura, con propietaria y suplente en la misma línea cuando
+  hay ancho suficiente.
+- Desde seis candidaturas se ofrecen búsqueda y filtro por estado de captura.
+- El estado de una candidatura es el menos avanzado de sus integrantes: sin
+  capturar < datos incompletos < datos completos. Cada candidatura con captura
+  a cargo de la cuenta pertenece a un solo estado.
+- Una fila abierta permanece visible aunque deje de cumplir el filtro, hasta que
+  el filtro cambie.
+
 ## Elevation & Depth
 
 El sistema es mayormente plano: la profundidad se comunica con fondos neutros,
@@ -171,7 +194,8 @@ contenedores excesivamente redondeados.
 - **Secondary / Outline:** superficie con borde.
 - **Ghost:** sin borde, para acciones de bajo énfasis.
 - **Destructive:** reservado a acciones peligrosas, con texto e icono.
-- **Focus:** anillo de foco claramente visible.
+- **Focus:** anillo sólido de 3px en color Ring. Los componentes lo declaran con
+  transparencia (`ring-ring/50`); `src/styles.css` la retira en una sola regla.
 - **Touch:** altura mínima de 44px con puntero grueso; 36px en escritorio.
 
 ### Chips
