@@ -17,10 +17,10 @@ const render = (error?: string) =>
 
 describe('campo de texto de la captura', () => {
   it('asocia el mensaje de error con su campo', () => {
-    const html = render('CURP: dato obligatorio.')
+    const html = render('Falta la CURP.')
     expect(html).toContain('aria-invalid="true"')
     expect(html).toContain('aria-describedby="curp-error"')
-    expect(html).toMatch(/id="curp-error"[^>]*>CURP: dato obligatorio\./)
+    expect(html).toMatch(/id="curp-error"[^>]*>Falta la CURP\./)
   })
 
   it('no anuncia una alerta vacía cuando no hay error', () => {

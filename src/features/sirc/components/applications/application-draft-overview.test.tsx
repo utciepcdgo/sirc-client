@@ -291,14 +291,14 @@ describe('vista de solicitudes', () => {
       shared: 'partial_coalition',
       grants: captureGrants,
     })
-    expect(html).toContain('Consultar acuse')
+    expect(html).toContain('Consultar comprobante')
     expect(html).not.toContain('Ver expediente')
     expect(
       page('under_review', 'SIRC-42', false, {
         shared: 'partial_coalition',
         grants: captureGrants.slice(0, 1),
       }),
-    ).not.toContain('Consultar acuse')
+    ).not.toContain('Consultar comprobante')
   })
   it('muestra el avance, las pestañas y la acción de presentación en el borrador', () => {
     const html = page('draft')
@@ -306,9 +306,9 @@ describe('vista de solicitudes', () => {
     expect(html).toContain('role="tablist"')
     expect(html).toContain('Cumplimiento')
     expect(html).toContain('Presentar solicitud')
-    expect(html).not.toContain('Consultar acuse')
+    expect(html).not.toContain('Consultar comprobante')
     expect(html).toContain(
-      'aria-label="Acciones del registro: Distrito I, Durango"',
+      'aria-label="Acciones de la candidatura: Distrito I, Durango"',
     )
   })
 
@@ -371,12 +371,12 @@ describe('vista de solicitudes', () => {
 
   it('ofrece el acuse y el expediente de una solicitud en revisión, sin captura', () => {
     const html = page('under_review', 'SIRC-42')
-    expect(html).toContain('Consultar acuse')
+    expect(html).toContain('Consultar comprobante')
     expect(html).toContain('href="/solicitudes/42/candidaturas/81"')
     expect(html).toContain('Ver expediente')
     expect(html).not.toContain('Presentar solicitud')
     expect(html).not.toContain('>Capturar<')
-    expect(html).not.toContain('Acciones del registro:')
+    expect(html).not.toContain('Acciones de la candidatura:')
   })
 
   it('muestra la posición y ambos caracteres de la Lista A sin asignar un distrito', () => {
@@ -385,7 +385,7 @@ describe('vista de solicitudes', () => {
     expect(html).toContain('Lista A')
     expect(html).toContain('Representación proporcional, posición 2')
     expect(html).toContain('>Propietaria<')
-    expect(html).toContain('>Suplencia<')
+    expect(html).toContain('>Suplente<')
     expect(html).toContain('0 de 2 integrantes capturados')
     expect(html).not.toContain('Distrito I')
   })
@@ -407,18 +407,18 @@ describe('vista de solicitudes', () => {
   it('reserva retirar fórmulas compartidas para quien administra el proceso', () => {
     expect(
       page('draft', undefined, false, { shared: 'partial_coalition' }),
-    ).not.toContain('Acciones del registro:')
+    ).not.toContain('Acciones de la candidatura:')
     expect(
       page('draft', undefined, false, {
         shared: 'partial_coalition',
         manage: true,
       }),
-    ).toContain('Acciones del registro: Distrito I, Durango')
+    ).toContain('Acciones de la candidatura: Distrito I, Durango')
   })
 
   it('no ofrece quitar un registro a quien sólo puede consultar el borrador', () => {
     expect(page('draft', undefined, false, { readOnly: true })).not.toContain(
-      'Acciones del registro:',
+      'Acciones de la candidatura:',
     )
   })
 })

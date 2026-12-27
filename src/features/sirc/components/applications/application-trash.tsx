@@ -76,7 +76,7 @@ export function MoveDraftToTrashButton({
             type="button"
             variant="ghost"
             size="icon"
-            aria-label={`Mover el borrador #${draftId} a la papelera`}
+            aria-label={`Mover el borrador n.º ${draftId} a la papelera`}
             title="Mover a la papelera"
           />
         }
@@ -86,7 +86,7 @@ export function MoveDraftToTrashButton({
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>
-            ¿Mover el borrador #{draftId} a la papelera?
+            ¿Mover el borrador n.º {draftId} a la papelera?
           </AlertDialogTitle>
           <AlertDialogDescription>
             El borrador, sus datos y sus archivos se pueden restaurar durante
@@ -198,7 +198,7 @@ export function ApplicationTrash() {
                 >
                   <div className="min-w-0 flex-1 basis-48">
                     <p className="font-medium tabular-nums">
-                      Borrador #{draft.id}
+                      Borrador n.º {draft.id}
                     </p>
                     <p className="wrap-anywhere text-muted-foreground">
                       {draft.process_name}
@@ -232,7 +232,7 @@ export function ApplicationTrash() {
                     variant="outline"
                     type="button"
                     disabled={restore.isPending}
-                    aria-label={`Restaurar el borrador #${draft.id}`}
+                    aria-label={`Restaurar el borrador n.º ${draft.id}`}
                     onClick={() => restore.mutate(draft.id)}
                   >
                     {restore.isPending && restore.variables === draft.id ? (

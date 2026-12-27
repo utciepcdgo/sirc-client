@@ -96,7 +96,7 @@ export function ApplicationPresentationDocuments({
     ) {
       return `Lista A, posición ${registration.list_position}`
     }
-    if (!process) return `Fórmula ${registration.id}`
+    if (!process) return `Fórmula n.º ${registration.id}`
 
     const territory = registrationTerritory(
       registration,
@@ -145,7 +145,7 @@ export function ApplicationPresentationDocuments({
             Solicitud de registro y selección estatutaria
           </FieldLegend>
           <FieldDescription>
-            El escrito por separado sólo es necesario cuando la solicitud de
+            El escrito por separado solo es necesario cuando la solicitud de
             registro no incluye la manifestación de selección estatutaria.
           </FieldDescription>
           {items.length > 1 && activeItem ? (

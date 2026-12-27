@@ -193,7 +193,7 @@ function toApiError(response: Response, payload: unknown): ApiError {
   const body = isRecord(payload) ? (payload as ApiErrorPayload) : null
 
   return new ApiError(
-    body?.message || `La API respondió con estado ${response.status}.`,
+    body?.message || `El servidor no pudo completar la operación (código ${response.status}).`,
     {
       status: response.status,
       code: body?.code ?? body?.error ?? null,

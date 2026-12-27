@@ -203,10 +203,10 @@ describe('expediente de candidatura', () => {
     expect(html.match(/Coalición Juntos Hacemos Historia/g)).toHaveLength(1)
     expect(html).not.toContain('Expediente de candidatura')
     expect(html).toContain(
-      'aria-label="Corregir datos: Propietario, ANA PÉREZ"',
+      'aria-label="Corregir datos: Propietaria, ANA PÉREZ"',
     )
     expect(html).toContain(
-      'aria-label="Iniciar sustitución: Propietario, ANA PÉREZ"',
+      'aria-label="Iniciar sustitución: Propietaria, ANA PÉREZ"',
     )
     expect(html).not.toContain('Iniciar sustitución: Suplente, LUIS GARCÍA')
     expect(html).toContain('Siglado a Partido Verde Ecologista de México')
@@ -216,15 +216,15 @@ describe('expediente de candidatura', () => {
     const html = dossierPage({ pending: true, direct: true })
     expect(html).toContain('Ver corrección')
     expect(html).toContain('href="/solicitudes/42"')
-    expect(html).not.toContain('Corregir datos: Propietario')
-    expect(html).not.toContain('Iniciar sustitución: Propietario')
+    expect(html).not.toContain('Corregir datos: Propietaria')
+    expect(html).not.toContain('Iniciar sustitución: Propietaria')
     expect(html).toContain('Iniciar sustitución: Suplente, LUIS GARCÍA')
   })
 
   it('separa la versión vigente de la presentada sin habilitar acciones para la persona anterior', () => {
     const html = dossierPage({ historical: true })
-    expect(html).toContain('Corregir datos: Propietario, ANA PÉREZ VILLA')
-    expect(html).not.toContain('Iniciar sustitución: Propietario, ANA PÉREZ')
+    expect(html).toContain('Corregir datos: Propietaria, ANA PÉREZ VILLA')
+    expect(html).not.toContain('Iniciar sustitución: Propietaria, ANA PÉREZ')
     expect(html).toContain('Versión anterior · ANA PÉREZ')
   })
 

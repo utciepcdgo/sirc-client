@@ -70,7 +70,7 @@ describe('documentación recibida', () => {
         documents.map(({ id }) => id),
       ]),
     ).toEqual([
-      ['Propietario: Nombre presentado', [1]],
+      ['Propietaria: Nombre presentado', [1]],
       ['Suplente: Nombre suplente', [2]],
       ['Documentos de la fórmula', [3]],
       ['Anexos de la solicitud', [4]],
@@ -100,7 +100,7 @@ describe('documentación recibida', () => {
     expect(groups).toEqual([
       {
         id: 'member-10',
-        label: 'Propietario: Nombre presentado',
+        label: 'Propietaria: Nombre presentado',
         documents: [document(1, 'acta.pdf')],
       },
     ])

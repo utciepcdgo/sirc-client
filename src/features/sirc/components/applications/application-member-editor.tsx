@@ -93,7 +93,7 @@ type MemberRole = Registration['members'][number]['role']
 const sexItems = [
   { label: 'MUJER', value: 'female' },
   { label: 'HOMBRE', value: 'male' },
-  { label: 'NO BINARIO', value: 'non_binary' },
+  { label: 'PERSONA NO BINARIA', value: 'non_binary' },
 ]
 
 const candidateIdentitySteps = [
@@ -228,11 +228,7 @@ export function ApplicationMemberEditor({
               >
                 <div className="min-w-28 flex-1">
                   <p className="text-xs text-muted-foreground">
-                    {territory.kind === 'list'
-                      ? access.role === 'primary'
-                        ? 'Propietaria'
-                        : 'Suplencia'
-                      : roleLabel(access.role)}
+                    {roleLabel(access.role)}
                   </p>
                   <p className="truncate text-sm font-medium">{statusText}</p>
                 </div>
@@ -317,7 +313,7 @@ export function ApplicationMemberEditor({
             nativeButton={false}
           >
             <FolderSearchIcon data-icon="inline-start" />
-            Registro anterior
+            Candidatura anterior
           </Button>
         ) : null}
         {canRemoveRegistration ||
@@ -538,7 +534,7 @@ function CandidateIdentityForm({
           },
         })
 
-        toast.success(`${roleLabel(role)} integrado a la candidatura.`)
+        toast.success(`${roleLabel(role)} agregada a la candidatura.`)
         onSaved()
       } catch (error) {
         const fieldErrors = serverFieldErrors(error, value)
