@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
@@ -63,6 +63,23 @@ import { normalizeDateOnly } from '#/features/sirc/lib/date-only'
 import { getEditingIdentity } from '#/features/sirc/api/editing-identity.api'
 import type { ApplicationDraft } from '#/features/sirc/types/application.types'
 import type { SircProcess } from '#/features/sirc/types/context.types'
+import {
+  captureFieldSteps,
+  fieldAria,
+  fieldDescriptionId,
+  fieldErrorId,
+  fieldErrorMessage,
+  firstErrorStep,
+  focusFirstError,
+  hasUnsavedChanges,
+  mergeSavedValues,
+  requestErrorMessage,
+  serverFieldErrors,
+} from '#/features/sirc/lib/capture-form'
+import type { ServerFieldErrors } from '#/features/sirc/lib/capture-form'
+import { CaptureTextField } from '#/features/sirc/components/applications/capture-text-field'
+import { UnsavedNavigationGuard } from '#/features/sirc/components/applications/unsaved-changes'
+import type { UnsavedCheckRef } from '#/features/sirc/components/applications/unsaved-changes'
 
 type Registration = ApplicationDraft['registrations'][number]
 type Member = Registration['members'][number]
@@ -91,6 +108,7 @@ export function ApplicationMemberDetailsForm({
   member,
   process,
   initialStep = 0,
+  unsavedCheckRef,
   onCancel,
   onSaved,
 }: {
@@ -99,6 +117,7 @@ export function ApplicationMemberDetailsForm({
   member: Member
   process: SircProcess
   initialStep?: number
+  unsavedCheckRef: UnsavedCheckRef
   onCancel: () => void
   onSaved: () => void
 }) {
@@ -106,6 +125,9 @@ export function ApplicationMemberDetailsForm({
   const [step, setStep] = useState(Math.min(Math.max(initialStep, 0), 4))
   const [lockVersion, setLockVersion] = useState(application.lock_version)
   const [requestError, setRequestError] = useState<unknown>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [serverErrors, setServerErrors] = useState<ServerFieldErrors>({})
+  const [focusRequest, setFocusRequest] = useState(0)
   const [identityLoaded, setIdentityLoaded] = useState(false)
   const [identityLoading, setIdentityLoading] = useState(true)
   const [identityLoadAttempt, setIdentityLoadAttempt] = useState(0)
@@ -185,9 +207,12 @@ export function ApplicationMemberDetailsForm({
       seeksConsecutiveElection: member.seeks_consecutive_election,
       previousElectionPeriod: previousPeriod,
     },
+    onSubmitInvalid: () => setFocusRequest((current) => current + 1),
     onSubmit: async ({ value }) => {
       if (!person || !identityLoaded) return
       setRequestError(null)
+      setServerErrors({})
+      let ownActionIndex = 0
       try {
         const canUpdateIdentity =
           value.givenNames.trim() !== '' &&
@@ -241,6 +266,7 @@ export function ApplicationMemberDetailsForm({
             action.affirmative_action_category_id !== previousMeasureId &&
             action.affirmative_action_category_id !== measureId,
         )
+        ownActionIndex = otherActions.length
         const otherMemberAction = registration.members
           .filter((entry) => entry.id !== member.id)
           .flatMap((entry) => entry.affirmative_actions)
@@ -344,6 +370,12 @@ export function ApplicationMemberDetailsForm({
         })
 
         setLockVersion(updatedDraft.lock_version)
+        savedValues.current = mergeSavedValues(
+          savedValues.current,
+          value,
+          step,
+          canUpdateIdentity,
+        )
 
         if (step < formSteps.length - 1) {
           toast.success('Avance guardado.')
@@ -353,10 +385,31 @@ export function ApplicationMemberDetailsForm({
           onSaved()
         }
       } catch (error) {
-        setRequestError(error)
+        const fieldErrors = serverFieldErrors(error, value, ownActionIndex)
+        setRequestError(requestErrorMessage(error))
+        setServerErrors(fieldErrors)
+        setStep((current) => firstErrorStep(fieldErrors) ?? current)
+        setFocusRequest((current) => current + 1)
       }
     },
   })
+
+  const savedValues = useRef(form.state.values)
+  const hasChanges = useCallback(
+    () => hasUnsavedChanges(savedValues.current, form.state.values),
+    [form],
+  )
+
+  useEffect(() => {
+    unsavedCheckRef.current = hasChanges
+    return () => {
+      unsavedCheckRef.current = null
+    }
+  }, [hasChanges, unsavedCheckRef])
+
+  useEffect(() => {
+    if (focusRequest) focusFirstError(formRef.current)
+  }, [focusRequest])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -374,6 +427,7 @@ export function ApplicationMemberDetailsForm({
           if (!form.getFieldMeta(name)?.isDirty)
             form.setFieldValue(name, values[name])
         }
+        savedValues.current = { ...savedValues.current, ...values }
         setIdentityLoaded(true)
         setRequestError(null)
       })
@@ -395,7 +449,13 @@ export function ApplicationMemberDetailsForm({
     const mexico = countriesQuery.data?.find(
       (country) => country.alpha3 === 'MEX',
     )
-    if (mexico) form.setFieldValue('birthCountryId', String(mexico.id))
+    if (mexico) {
+      form.setFieldValue('birthCountryId', String(mexico.id))
+      savedValues.current = {
+        ...savedValues.current,
+        birthCountryId: String(mexico.id),
+      }
+    }
   }, [countriesQuery.data, form])
 
   useEffect(() => {
@@ -404,11 +464,14 @@ export function ApplicationMemberDetailsForm({
     const municipality = municipalitiesQuery.data?.find(
       (item) => String(item.id) === legacyId,
     )
-    if (municipality)
-      form.setFieldValue(
-        'addressMunicipalityName',
-        uppercase(municipality.name),
-      )
+    if (municipality) {
+      const name = uppercase(municipality.name)
+      form.setFieldValue('addressMunicipalityName', name)
+      savedValues.current = {
+        ...savedValues.current,
+        addressMunicipalityName: name,
+      }
+    }
   }, [form, municipalitiesQuery.data])
 
   const measureItems = useMemo(
@@ -461,48 +524,27 @@ export function ApplicationMemberDetailsForm({
     | 'ballotNickname'
     | 'previousElectionPeriod'
 
-  const textFieldSteps: Record<TextName, number> = {
-    paternalSurname: 0,
-    maternalSurname: 0,
-    givenNames: 0,
-    occupation: 0,
-    curp: 0,
-    electorKey: 1,
-    voterCic: 1,
-    voterOcr: 1,
-    voterSection: 1,
-    voterIssueYear: 1,
-    birthStateName: 2,
-    birthMunicipalityName: 2,
-    addressStateName: 3,
-    addressStreet: 3,
-    addressNeighborhood: 3,
-    addressExteriorNumber: 3,
-    addressInteriorNumber: 3,
-    ballotNickname: 4,
-    previousElectionPeriod: 4,
-  }
+  const errorOf = (field: Parameters<typeof fieldErrorMessage>[0]) =>
+    fieldErrorMessage(field, serverErrors)
+  const ariaOf = (
+    field: Parameters<typeof fieldErrorMessage>[0],
+    hasDescription = false,
+  ) => fieldAria(field.name, errorOf(field), hasDescription)
 
-  function TextField({
+  function renderTextField({
     name,
-    label,
-    required = false,
-    digitsOnly = false,
-    description,
-    ...inputProps
-  }: {
-    name: TextName
-    label: string
-    required?: boolean
-    digitsOnly?: boolean
-    description?: string
-  } & Omit<React.ComponentProps<typeof Input>, 'id' | 'name' | 'value'>) {
+    ...props
+  }: { name: TextName } & Omit<
+    React.ComponentProps<typeof CaptureTextField>,
+    'name' | 'value' | 'error' | 'onValueChange' | 'onBlur' | 'children'
+  >) {
+    const { label, required } = props
     return (
       <form.Field
         name={name}
         validators={{
           onSubmit: ({ value }) => {
-            if (textFieldSteps[name] !== step) return undefined
+            if (captureFieldSteps[name] !== step) return undefined
             if (required && !value.trim()) return `${label}: dato obligatorio.`
             if (
               name === 'curp' &&
@@ -550,28 +592,14 @@ export function ApplicationMemberDetailsForm({
         }}
       >
         {(field) => (
-          <Field data-invalid={!field.state.meta.isValid}>
-            <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-            <Input
-              {...inputProps}
-              id={field.name}
-              value={field.state.value}
-              aria-invalid={!field.state.meta.isValid}
-              spellCheck={false}
-              onBlur={field.handleBlur}
-              onChange={(event) =>
-                field.handleChange(
-                  digitsOnly
-                    ? event.target.value.replace(/\D/g, '')
-                    : uppercase(event.target.value),
-                )
-              }
-            />
-            {description ? (
-              <FieldDescription>{description}</FieldDescription>
-            ) : null}
-            <FieldError>{field.state.meta.errors.map(String)}</FieldError>
-          </Field>
+          <CaptureTextField
+            {...props}
+            name={field.name}
+            value={field.state.value}
+            error={errorOf(field)}
+            onBlur={field.handleBlur}
+            onValueChange={field.handleChange}
+          />
         )}
       </form.Field>
     )
@@ -579,7 +607,10 @@ export function ApplicationMemberDetailsForm({
 
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
+      <UnsavedNavigationGuard hasChanges={hasChanges} />
       <form
+        ref={formRef}
+        noValidate
         className="mx-auto flex max-w-6xl flex-col gap-7"
         onSubmit={(event) => {
           event.preventDefault()
@@ -609,21 +640,32 @@ export function ApplicationMemberDetailsForm({
             <FieldLegend>Información general</FieldLegend>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField
-                  name="paternalSurname"
-                  label="Primer apellido"
-                  required
-                />
-                <TextField name="maternalSurname" label="Segundo apellido" />
-                <TextField name="givenNames" label="Nombre(s)" required />
-                <TextField name="occupation" label="Ocupación" required />
-                <TextField
-                  name="curp"
-                  label="CURP"
-                  minLength={18}
-                  maxLength={18}
-                  description="El campo vacío conserva la CURP registrada."
-                />
+                {renderTextField({
+                  name: 'paternalSurname',
+                  label: 'Primer apellido',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'maternalSurname',
+                  label: 'Segundo apellido',
+                })}
+                {renderTextField({
+                  name: 'givenNames',
+                  label: 'Nombre(s)',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'occupation',
+                  label: 'Ocupación',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'curp',
+                  label: 'CURP',
+                  minLength: 18,
+                  maxLength: 18,
+                  description: 'El campo vacío conserva la CURP registrada.',
+                })}
                 <form.Field
                   name="sex"
                   validators={{
@@ -632,7 +674,7 @@ export function ApplicationMemberDetailsForm({
                   }}
                 >
                   {(field) => (
-                    <Field data-invalid={!field.state.meta.isValid}>
+                    <Field data-invalid={Boolean(errorOf(field))}>
                       <FieldLabel htmlFor={field.name}>Sexo</FieldLabel>
                       <Select
                         items={sexItems}
@@ -641,7 +683,11 @@ export function ApplicationMemberDetailsForm({
                           field.handleChange(value ?? '')
                         }
                       >
-                        <SelectTrigger id={field.name} className="w-full">
+                        <SelectTrigger
+                          id={field.name}
+                          className="w-full"
+                          {...ariaOf(field)}
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -654,8 +700,8 @@ export function ApplicationMemberDetailsForm({
                           </SelectGroup>
                         </SelectContent>
                       </Select>
-                      <FieldError>
-                        {field.state.meta.errors.map(String)}
+                      <FieldError id={fieldErrorId(field.name)}>
+                        {errorOf(field)}
                       </FieldError>
                     </Field>
                   )}
@@ -678,7 +724,7 @@ export function ApplicationMemberDetailsForm({
                   }}
                 >
                   {(field) => (
-                    <Field data-invalid={!field.state.meta.isValid}>
+                    <Field data-invalid={Boolean(errorOf(field))}>
                       <FieldLabel htmlFor={field.name}>
                         País de nacimiento
                       </FieldLabel>
@@ -693,11 +739,12 @@ export function ApplicationMemberDetailsForm({
                             form.setFieldValue('birthMunicipalityName', '')
                           }
                         }}
-                        invalid={!field.state.meta.isValid}
+                        invalid={Boolean(errorOf(field))}
+                        describedBy={ariaOf(field)['aria-describedby']}
                         loading={countriesQuery.isPending}
                       />
-                      <FieldError>
-                        {field.state.meta.errors.map(String)}
+                      <FieldError id={fieldErrorId(field.name)}>
+                        {errorOf(field)}
                       </FieldError>
                     </Field>
                   )}
@@ -729,6 +776,8 @@ export function ApplicationMemberDetailsForm({
                             <CivilPlaceFields
                               stateField={stateField}
                               municipalityField={municipalityField}
+                              stateError={errorOf(stateField)}
+                              municipalityError={errorOf(municipalityField)}
                               foreign={Boolean(
                                 countriesQuery.data?.some(
                                   (country) =>
@@ -750,28 +799,33 @@ export function ApplicationMemberDetailsForm({
                       if (!value) {
                         return 'La fecha de nacimiento es obligatoria.'
                       }
-                      return isIsoCalendarDate(value)
+                      if (!isIsoCalendarDate(value)) {
+                        return 'La fecha de nacimiento no es válida.'
+                      }
+                      return isBefore(parseISO(value), today)
                         ? undefined
-                        : 'La fecha de nacimiento no es válida.'
+                        : 'La fecha de nacimiento debe ser anterior a hoy.'
                     },
                   }}
                 >
                   {(field) => (
-                    <Field data-invalid={!field.state.meta.isValid}>
+                    <Field data-invalid={Boolean(errorOf(field))}>
                       <FieldLabel htmlFor={field.name}>
                         Fecha de nacimiento
                       </FieldLabel>
                       <Input
                         id={field.name}
                         type="date"
-                        max={new Date().toISOString().slice(0, 10)}
+                        max={format(today, 'yyyy-MM-dd')}
+                        {...ariaOf(field)}
+                        onBlur={field.handleBlur}
                         value={field.state.value}
                         onChange={(event) =>
                           field.handleChange(event.target.value)
                         }
                       />
-                      <FieldError>
-                        {field.state.meta.errors.map(String)}
+                      <FieldError id={fieldErrorId(field.name)}>
+                        {errorOf(field)}
                       </FieldError>
                     </Field>
                   )}
@@ -790,36 +844,36 @@ export function ApplicationMemberDetailsForm({
             </FieldDescription>
             <FieldGroup>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <TextField
-                  name="electorKey"
-                  label="Clave de elector"
-                  minLength={18}
-                  maxLength={18}
-                />
-                <TextField
-                  name="voterCic"
-                  label="CIC"
-                  digitsOnly
-                  maxLength={9}
-                />
-                <TextField
-                  name="voterOcr"
-                  label="OCR"
-                  digitsOnly
-                  maxLength={13}
-                />
-                <TextField
-                  name="voterSection"
-                  label="Sección"
-                  digitsOnly
-                  maxLength={4}
-                />
-                <TextField
-                  name="voterIssueYear"
-                  label="Año de emisión"
-                  digitsOnly
-                  maxLength={4}
-                />
+                {renderTextField({
+                  name: 'electorKey',
+                  label: 'Clave de elector',
+                  minLength: 18,
+                  maxLength: 18,
+                })}
+                {renderTextField({
+                  name: 'voterCic',
+                  label: 'CIC',
+                  digitsOnly: true,
+                  maxLength: 9,
+                })}
+                {renderTextField({
+                  name: 'voterOcr',
+                  label: 'OCR',
+                  digitsOnly: true,
+                  maxLength: 13,
+                })}
+                {renderTextField({
+                  name: 'voterSection',
+                  label: 'Sección',
+                  digitsOnly: true,
+                  maxLength: 4,
+                })}
+                {renderTextField({
+                  name: 'voterIssueYear',
+                  label: 'Año de emisión',
+                  digitsOnly: true,
+                  maxLength: 4,
+                })}
               </div>
             </FieldGroup>
           </FieldSet>
@@ -853,6 +907,8 @@ export function ApplicationMemberDetailsForm({
                         <CivilPlaceFields
                           stateField={stateField}
                           municipalityField={municipalityField}
+                          stateError={errorOf(stateField)}
+                          municipalityError={errorOf(municipalityField)}
                           residence
                           onStateChange={() =>
                             form.setFieldValue('addressMunicipalityId', '')
@@ -862,21 +918,25 @@ export function ApplicationMemberDetailsForm({
                     </form.Field>
                   )}
                 </form.Field>
-                <TextField name="addressStreet" label="Calle" required />
-                <TextField
-                  name="addressNeighborhood"
-                  label="Colonia o localidad"
-                  required
-                />
-                <TextField
-                  name="addressExteriorNumber"
-                  label="Número exterior"
-                  required
-                />
-                <TextField
-                  name="addressInteriorNumber"
-                  label="Número interior"
-                />
+                {renderTextField({
+                  name: 'addressStreet',
+                  label: 'Calle',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'addressNeighborhood',
+                  label: 'Colonia o localidad',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'addressExteriorNumber',
+                  label: 'Número exterior',
+                  required: true,
+                })}
+                {renderTextField({
+                  name: 'addressInteriorNumber',
+                  label: 'Número interior',
+                })}
                 <form.Field
                   name="residenceStartedOn"
                   validators={{
@@ -896,7 +956,7 @@ export function ApplicationMemberDetailsForm({
                   }}
                 >
                   {(field) => (
-                    <Field data-invalid={!field.state.meta.isValid}>
+                    <Field data-invalid={Boolean(errorOf(field))}>
                       <FieldLabel htmlFor={field.name}>
                         Residencia desde
                       </FieldLabel>
@@ -911,7 +971,7 @@ export function ApplicationMemberDetailsForm({
                               type="button"
                               variant="outline"
                               className="w-full justify-between"
-                              aria-invalid={!field.state.meta.isValid}
+                              {...ariaOf(field, true)}
                             />
                           }
                         >
@@ -953,12 +1013,12 @@ export function ApplicationMemberDetailsForm({
                           />
                         </PopoverContent>
                       </Popover>
-                      <FieldDescription>
+                      <FieldDescription id={fieldDescriptionId(field.name)}>
                         Admite fechas hasta el día actual, sin superar la fecha
                         de la elección.
                       </FieldDescription>
-                      <FieldError>
-                        {field.state.meta.errors.map(String)}
+                      <FieldError id={fieldErrorId(field.name)}>
+                        {errorOf(field)}
                       </FieldError>
                     </Field>
                   )}
@@ -1011,7 +1071,11 @@ export function ApplicationMemberDetailsForm({
                           form.setFieldValue('genderId', '')
                         }}
                       >
-                        <SelectTrigger id={field.name} className="w-full">
+                        <SelectTrigger
+                          id={field.name}
+                          className="w-full"
+                          {...ariaOf(field, true)}
+                        >
                           <SelectValue
                             placeholder={
                               schemaQuery.isPending
@@ -1030,7 +1094,7 @@ export function ApplicationMemberDetailsForm({
                           </SelectGroup>
                         </SelectContent>
                       </Select>
-                      <FieldDescription>
+                      <FieldDescription id={fieldDescriptionId(field.name)}>
                         {schemaQuery.isPending
                           ? 'Cargando medidas compensatorias…'
                           : schemaQuery.isError
@@ -1044,6 +1108,9 @@ export function ApplicationMemberDetailsForm({
                                 )?.description ??
                                 'La medida declarada debe acreditarse en el expediente.')}
                       </FieldDescription>
+                      <FieldError id={fieldErrorId(field.name)}>
+                        {errorOf(field)}
+                      </FieldError>
                     </Field>
                   )}
                 </form.Field>
@@ -1064,7 +1131,7 @@ export function ApplicationMemberDetailsForm({
                         }}
                       >
                         {(field) => (
-                          <Field data-invalid={!field.state.meta.isValid}>
+                          <Field data-invalid={Boolean(errorOf(field))}>
                             <FieldLabel htmlFor={field.name}>Género</FieldLabel>
                             <Select
                               items={genderItems}
@@ -1073,7 +1140,11 @@ export function ApplicationMemberDetailsForm({
                                 field.handleChange(value ?? '')
                               }
                             >
-                              <SelectTrigger id={field.name} className="w-full">
+                              <SelectTrigger
+                                id={field.name}
+                                className="w-full"
+                                {...ariaOf(field)}
+                              >
                                 <SelectValue placeholder="Sin selección" />
                               </SelectTrigger>
                               <SelectContent>
@@ -1089,8 +1160,8 @@ export function ApplicationMemberDetailsForm({
                                 </SelectGroup>
                               </SelectContent>
                             </Select>
-                            <FieldError>
-                              {field.state.meta.errors.map(String)}
+                            <FieldError id={fieldErrorId(field.name)}>
+                              {errorOf(field)}
                             </FieldError>
                           </Field>
                         )}
@@ -1099,9 +1170,12 @@ export function ApplicationMemberDetailsForm({
                   }}
                 </form.Subscribe>
 
-                {member.role === 'primary' ? (
-                  <TextField name="ballotNickname" label="Sobrenombre o mote" />
-                ) : null}
+                {member.role === 'primary'
+                  ? renderTextField({
+                      name: 'ballotNickname',
+                      label: 'Sobrenombre o mote',
+                    })
+                  : null}
               </div>
 
               <form.Field name="seeksConsecutiveElection">
@@ -1128,13 +1202,13 @@ export function ApplicationMemberDetailsForm({
                 {(enabled) =>
                   enabled ? (
                     <div className="max-w-sm">
-                      <TextField
-                        name="previousElectionPeriod"
-                        label="Periodo anterior"
-                        placeholder="2023-2024"
-                        maxLength={9}
-                        required
-                      />
+                      {renderTextField({
+                        name: 'previousElectionPeriod',
+                        label: 'Periodo anterior',
+                        placeholder: '2023-2024',
+                        maxLength: 9,
+                        required: true,
+                      })}
                     </div>
                   ) : null
                 }

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm } from '@tanstack/react-form'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -69,6 +69,23 @@ import {
   identityStepErrors,
   identityStepFields,
 } from '#/features/sirc/lib/identity-step-validation'
+import {
+  fieldAria,
+  fieldErrorId,
+  fieldErrorMessage,
+  firstErrorStep,
+  focusFirstError,
+  hasUnsavedChanges,
+  requestErrorMessage,
+  serverFieldErrors,
+} from '#/features/sirc/lib/capture-form'
+import type { ServerFieldErrors } from '#/features/sirc/lib/capture-form'
+import { CaptureTextField } from '#/features/sirc/components/applications/capture-text-field'
+import {
+  UnsavedChangesDialog,
+  UnsavedNavigationGuard,
+} from '#/features/sirc/components/applications/unsaved-changes'
+import type { UnsavedCheckRef } from '#/features/sirc/components/applications/unsaved-changes'
 
 type Registration = ApplicationDraft['registrations'][number]
 type MemberRole = Registration['members'][number]['role']
@@ -78,8 +95,6 @@ const sexItems = [
   { label: 'HOMBRE', value: 'male' },
   { label: 'NO BINARIO', value: 'non_binary' },
 ]
-
-const uppercase = (value: string) => value.toLocaleUpperCase('es-MX')
 
 const candidateIdentitySteps = [
   'Información general',
@@ -108,6 +123,8 @@ export function ApplicationMemberEditor({
   canAccessSharedDocuments: boolean
   canViewDossier: boolean
 }) {
+  const unsavedCheckRef: UnsavedCheckRef = useRef(null)
+  const [confirmingClose, setConfirmingClose] = useState(false)
   const [activeEditor, setActiveEditor] = useState<{
     role: MemberRole
     mode: 'details' | 'documents'
@@ -148,6 +165,16 @@ export function ApplicationMemberEditor({
   const activeMember = activeRole
     ? registration.members.find((item) => item.role === activeRole)
     : undefined
+
+  function closeEditor() {
+    setConfirmingClose(false)
+    setActiveEditor(null)
+  }
+
+  function requestClose() {
+    if (unsavedCheckRef.current?.()) setConfirmingClose(true)
+    else closeEditor()
+  }
 
   return (
     <article>
@@ -331,7 +358,7 @@ export function ApplicationMemberEditor({
       <Dialog
         open={activeRole !== null}
         onOpenChange={(open) => {
-          if (!open) setActiveEditor(null)
+          if (!open) requestClose()
         }}
       >
         <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-6xl">
@@ -370,7 +397,8 @@ export function ApplicationMemberEditor({
                 member={activeMember}
                 process={process}
                 initialStep={activeEditor?.initialStep}
-                onCancel={() => setActiveEditor(null)}
+                unsavedCheckRef={unsavedCheckRef}
+                onCancel={requestClose}
                 onSaved={() => setActiveEditor(null)}
               />
             ) : (
@@ -380,7 +408,8 @@ export function ApplicationMemberEditor({
                 registration={registration}
                 role={activeRole}
                 allowIdentitySuggestion={canViewDossier}
-                onCancel={() => setActiveEditor(null)}
+                unsavedCheckRef={unsavedCheckRef}
+                onCancel={requestClose}
                 onSaved={() =>
                   setActiveEditor({
                     role: activeRole,
@@ -391,6 +420,12 @@ export function ApplicationMemberEditor({
               />
             )
           ) : null}
+
+          <UnsavedChangesDialog
+            open={confirmingClose}
+            onKeep={() => setConfirmingClose(false)}
+            onDiscard={closeEditor}
+          />
         </DialogContent>
       </Dialog>
     </article>
@@ -402,6 +437,7 @@ function CandidateIdentityForm({
   registration,
   role,
   allowIdentitySuggestion,
+  unsavedCheckRef,
   onCancel,
   onSaved,
 }: {
@@ -409,6 +445,7 @@ function CandidateIdentityForm({
   registration: Registration
   role: MemberRole
   allowIdentitySuggestion: boolean
+  unsavedCheckRef: UnsavedCheckRef
   onCancel: () => void
   onSaved: () => void
 }) {
@@ -418,6 +455,9 @@ function CandidateIdentityForm({
   const [identitySuggestion, setIdentitySuggestion] =
     useState<Awaited<ReturnType<typeof getCandidateIdentitySuggestion>>>(null)
   const [requestError, setRequestError] = useState<unknown>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+  const [serverErrors, setServerErrors] = useState<ServerFieldErrors>({})
+  const [focusRequest, setFocusRequest] = useState(0)
   const draftMutation = useMutation(
     applicationDraftMutationOptions(queryClient),
   )
@@ -447,6 +487,7 @@ function CandidateIdentityForm({
     },
     onSubmit: async ({ value }) => {
       setRequestError(null)
+      setServerErrors({})
 
       try {
         await draftMutation.mutateAsync({
@@ -500,17 +541,44 @@ function CandidateIdentityForm({
         toast.success(`${roleLabel(role)} integrado a la candidatura.`)
         onSaved()
       } catch (error) {
-        setRequestError(error)
+        const fieldErrors = serverFieldErrors(error, value)
+        setRequestError(requestErrorMessage(error))
+        setServerErrors(fieldErrors)
+        setStep((current) => firstErrorStep(fieldErrors) ?? current)
+        setFocusRequest((current) => current + 1)
       }
     },
   })
+
+  const savedValues = useRef(form.state.values)
+  const hasChanges = useCallback(
+    () => hasUnsavedChanges(savedValues.current, form.state.values),
+    [form],
+  )
+
+  useEffect(() => {
+    unsavedCheckRef.current = hasChanges
+    return () => {
+      unsavedCheckRef.current = null
+    }
+  }, [hasChanges, unsavedCheckRef])
+
+  useEffect(() => {
+    if (focusRequest) focusFirstError(formRef.current)
+  }, [focusRequest])
 
   useEffect(() => {
     if (form.getFieldValue('birthCountryId')) return
     const mexico = countriesQuery.data?.find(
       (country) => country.alpha3 === 'MEX',
     )
-    if (mexico) form.setFieldValue('birthCountryId', String(mexico.id))
+    if (mexico) {
+      form.setFieldValue('birthCountryId', String(mexico.id))
+      savedValues.current = {
+        ...savedValues.current,
+        birthCountryId: String(mexico.id),
+      }
+    }
   }, [countriesQuery.data, form])
 
   function validateStep(target: number) {
@@ -524,7 +592,8 @@ function CandidateIdentityForm({
     }
     if (Object.keys(errors).length) {
       setStep(target)
-      setRequestError(new Error(Object.values(errors).join(' ')))
+      setRequestError(null)
+      setFocusRequest((current) => current + 1)
       return false
     }
     setRequestError(null)
@@ -608,95 +677,44 @@ function CandidateIdentityForm({
     toast.success('Datos de identidad completados.')
   }
 
-  function TextField({
+  const errorOf = (field: Parameters<typeof fieldErrorMessage>[0]) =>
+    fieldErrorMessage(field, serverErrors)
+  const ariaOf = (
+    field: Parameters<typeof fieldErrorMessage>[0],
+    hasDescription = false,
+  ) => fieldAria(field.name, errorOf(field), hasDescription)
+
+  function renderTextField({
     name,
-    label,
-    required = false,
-    uppercaseValue = true,
-    digitsOnly = false,
-    ...inputProps
-  }: {
-    name: TextName
-    label: string
-    required?: boolean
-    uppercaseValue?: boolean
-    digitsOnly?: boolean
-  } & Omit<React.ComponentProps<typeof Input>, 'id' | 'name' | 'value'>) {
+    ...props
+  }: { name: TextName } & Omit<
+    React.ComponentProps<typeof CaptureTextField>,
+    'name' | 'value' | 'error' | 'onValueChange' | 'onBlur' | 'children'
+  >) {
     return (
-      <form.Field
-        name={name}
-        validators={{
-          onSubmit: ({ value }) => {
-            if (required && !value.trim()) return `${label}: dato obligatorio.`
-            if (
-              name === 'curp' &&
-              value &&
-              !/^[A-Z][AEIOU][A-Z]{2}[0-9]{6}[HMX][A-Z]{5}[A-Z0-9][0-9]$/.test(
-                value,
-              )
-            ) {
-              return 'La CURP debe tener una estructura válida de 18 caracteres.'
-            }
-            if (
-              name === 'electorKey' &&
-              value &&
-              !/^[A-Z0-9]{18}$/.test(value)
-            ) {
-              return 'La clave de elector debe contener 18 letras o números.'
-            }
-            if (name === 'voterCic' && value && !/^[0-9]{9}$/.test(value)) {
-              return 'El CIC debe contener 9 dígitos.'
-            }
-            if (name === 'voterOcr' && value && !/^[0-9]{12,13}$/.test(value)) {
-              return 'El OCR debe contener 12 o 13 dígitos.'
-            }
-            if (name === 'voterSection' && value && !/^[0-9]{4}$/.test(value)) {
-              return 'La sección debe contener 4 dígitos.'
-            }
-            if (
-              name === 'voterIssueYear' &&
-              value &&
-              (!/^[0-9]{4}$/.test(value) ||
-                Number(value) < 1991 ||
-                Number(value) > new Date().getFullYear())
-            ) {
-              return 'El año de emisión debe estar entre 1991 y el año actual.'
-            }
-            return undefined
-          },
-        }}
-      >
+      <form.Field name={name}>
         {(field) => (
-          <Field data-invalid={!field.state.meta.isValid}>
-            <FieldLabel htmlFor={field.name}>{label}</FieldLabel>
-            <Input
-              {...inputProps}
-              id={field.name}
-              name={field.name}
-              value={field.state.value}
-              aria-invalid={!field.state.meta.isValid}
-              spellCheck={false}
-              onBlur={() => {
-                field.handleBlur()
-                if (
-                  name === 'curp' &&
-                  /^[A-Z][AEIOU][A-Z]{2}[0-9]{6}[HMX][A-Z]{5}[A-Z0-9][0-9]$/.test(
-                    field.state.value,
-                  )
-                ) {
-                  void lookForSavedIdentity({ curp: field.state.value })
-                }
-              }}
-              onChange={(event) => {
-                const nextValue = digitsOnly
-                  ? event.target.value.replace(/\D/g, '')
-                  : uppercaseValue
-                    ? uppercase(event.target.value)
-                    : event.target.value
-                field.handleChange(nextValue)
-                if (name === 'curp') setIdentitySuggestion(null)
-              }}
-            />
+          <CaptureTextField
+            {...props}
+            name={field.name}
+            value={field.state.value}
+            error={errorOf(field)}
+            onBlur={() => {
+              field.handleBlur()
+              if (
+                name === 'curp' &&
+                /^[A-Z][AEIOU][A-Z]{2}[0-9]{6}[HMX][A-Z]{5}[A-Z0-9][0-9]$/.test(
+                  field.state.value,
+                )
+              ) {
+                void lookForSavedIdentity({ curp: field.state.value })
+              }
+            }}
+            onValueChange={(value) => {
+              field.handleChange(value)
+              if (name === 'curp') setIdentitySuggestion(null)
+            }}
+          >
             {name === 'curp' && identitySuggestion ? (
               <Button
                 type="button"
@@ -708,8 +726,7 @@ function CandidateIdentityForm({
                 Usar datos guardados
               </Button>
             ) : null}
-            <FieldError>{field.state.meta.errors.map(String)}</FieldError>
-          </Field>
+          </CaptureTextField>
         )}
       </form.Field>
     )
@@ -717,7 +734,9 @@ function CandidateIdentityForm({
 
   return (
     <div className="min-h-0 overflow-y-auto border-t bg-muted/20 px-5 py-5">
+      <UnsavedNavigationGuard hasChanges={hasChanges} />
       <form
+        ref={formRef}
         noValidate
         className="mx-auto flex max-w-5xl flex-col gap-6"
         onSubmit={(event) => {
@@ -742,22 +761,33 @@ function CandidateIdentityForm({
           <FieldLegend>Información general</FieldLegend>
           <FieldGroup>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <TextField
-                name="paternalSurname"
-                label="Primer apellido"
-                required
-              />
-              <TextField name="maternalSurname" label="Segundo apellido" />
-              <TextField name="givenNames" label="Nombre(s)" required />
-              <TextField name="occupation" label="Ocupación" required />
-              <TextField
-                name="curp"
-                label="CURP"
-                minLength={18}
-                maxLength={18}
-                required
-                autoComplete="off"
-              />
+              {renderTextField({
+                name: 'paternalSurname',
+                label: 'Primer apellido',
+                required: true,
+              })}
+              {renderTextField({
+                name: 'maternalSurname',
+                label: 'Segundo apellido',
+              })}
+              {renderTextField({
+                name: 'givenNames',
+                label: 'Nombre(s)',
+                required: true,
+              })}
+              {renderTextField({
+                name: 'occupation',
+                label: 'Ocupación',
+                required: true,
+              })}
+              {renderTextField({
+                name: 'curp',
+                label: 'CURP',
+                minLength: 18,
+                maxLength: 18,
+                required: true,
+                autoComplete: 'off',
+              })}
               <form.Field
                 name="sex"
                 validators={{
@@ -766,14 +796,18 @@ function CandidateIdentityForm({
                 }}
               >
                 {(field) => (
-                  <Field data-invalid={!field.state.meta.isValid}>
+                  <Field data-invalid={Boolean(errorOf(field))}>
                     <FieldLabel htmlFor={field.name}>Sexo</FieldLabel>
                     <Select
                       items={sexItems}
                       value={field.state.value}
                       onValueChange={(value) => field.handleChange(value ?? '')}
                     >
-                      <SelectTrigger id={field.name} className="w-full">
+                      <SelectTrigger
+                        id={field.name}
+                        className="w-full"
+                        {...ariaOf(field)}
+                      >
                         <SelectValue placeholder="Sin selección" />
                       </SelectTrigger>
                       <SelectContent>
@@ -786,8 +820,8 @@ function CandidateIdentityForm({
                         </SelectGroup>
                       </SelectContent>
                     </Select>
-                    <FieldError>
-                      {field.state.meta.errors.map(String)}
+                    <FieldError id={fieldErrorId(field.name)}>
+                      {errorOf(field)}
                     </FieldError>
                   </Field>
                 )}
@@ -808,7 +842,7 @@ function CandidateIdentityForm({
                 }}
               >
                 {(field) => (
-                  <Field data-invalid={!field.state.meta.isValid}>
+                  <Field data-invalid={Boolean(errorOf(field))}>
                     <FieldLabel htmlFor={field.name}>
                       País de nacimiento
                     </FieldLabel>
@@ -823,11 +857,12 @@ function CandidateIdentityForm({
                           form.setFieldValue('birthMunicipalityName', '')
                         }
                       }}
-                      invalid={!field.state.meta.isValid}
+                      invalid={Boolean(errorOf(field))}
+                      describedBy={ariaOf(field)['aria-describedby']}
                       loading={countriesQuery.isPending}
                     />
-                    <FieldError>
-                      {field.state.meta.errors.map(String)}
+                    <FieldError id={fieldErrorId(field.name)}>
+                      {errorOf(field)}
                     </FieldError>
                   </Field>
                 )}
@@ -859,6 +894,8 @@ function CandidateIdentityForm({
                           <CivilPlaceFields
                             stateField={stateField}
                             municipalityField={municipalityField}
+                            stateError={errorOf(stateField)}
+                            municipalityError={errorOf(municipalityField)}
                             foreign={Boolean(
                               countriesQuery.data?.some(
                                 (country) =>
@@ -885,7 +922,7 @@ function CandidateIdentityForm({
                 }}
               >
                 {(field) => (
-                  <Field data-invalid={!field.state.meta.isValid}>
+                  <Field data-invalid={Boolean(errorOf(field))}>
                     <FieldLabel htmlFor={field.name}>
                       Fecha de nacimiento
                     </FieldLabel>
@@ -894,14 +931,14 @@ function CandidateIdentityForm({
                       type="date"
                       max={today}
                       value={field.state.value}
-                      aria-invalid={!field.state.meta.isValid}
+                      {...ariaOf(field)}
                       onBlur={field.handleBlur}
                       onChange={(event) =>
                         field.handleChange(event.target.value)
                       }
                     />
-                    <FieldError>
-                      {field.state.meta.errors.map(String)}
+                    <FieldError id={fieldErrorId(field.name)}>
+                      {errorOf(field)}
                     </FieldError>
                   </Field>
                 )}
@@ -917,43 +954,42 @@ function CandidateIdentityForm({
           </FieldDescription>
           <FieldGroup>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <TextField
-                name="electorKey"
-                label="Clave de elector"
-                minLength={18}
-                maxLength={18}
-                required
-                autoComplete="off"
-              />
-              <TextField
-                name="voterCic"
-                label="CIC"
-                inputMode="numeric"
-                maxLength={9}
-                digitsOnly
-              />
-              <TextField
-                name="voterOcr"
-                label="OCR"
-                inputMode="numeric"
-                maxLength={13}
-                digitsOnly
-              />
-              <TextField
-                name="voterSection"
-                label="Sección"
-                inputMode="numeric"
-                maxLength={4}
-                digitsOnly
-              />
-              <TextField
-                name="voterIssueYear"
-                label="Año de emisión"
-                inputMode="numeric"
-                maxLength={4}
-                uppercaseValue={false}
-                digitsOnly
-              />
+              {renderTextField({
+                name: 'electorKey',
+                label: 'Clave de elector',
+                minLength: 18,
+                maxLength: 18,
+                required: true,
+                autoComplete: 'off',
+              })}
+              {renderTextField({
+                name: 'voterCic',
+                label: 'CIC',
+                inputMode: 'numeric',
+                maxLength: 9,
+                digitsOnly: true,
+              })}
+              {renderTextField({
+                name: 'voterOcr',
+                label: 'OCR',
+                inputMode: 'numeric',
+                maxLength: 13,
+                digitsOnly: true,
+              })}
+              {renderTextField({
+                name: 'voterSection',
+                label: 'Sección',
+                inputMode: 'numeric',
+                maxLength: 4,
+                digitsOnly: true,
+              })}
+              {renderTextField({
+                name: 'voterIssueYear',
+                label: 'Año de emisión',
+                inputMode: 'numeric',
+                maxLength: 4,
+                digitsOnly: true,
+              })}
             </div>
           </FieldGroup>
         </FieldSet>

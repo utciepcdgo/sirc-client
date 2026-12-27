@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { normalizeDateOnly } from '#/features/sirc/lib/date-only'
+
 export const sircPoliticalPartySchema = z.object({
   id: z.number(),
   name: z.string(),
@@ -70,7 +72,7 @@ export const sircProcessSchema = z.object({
   name: z.string(),
   status: z.string(),
   timezone: z.string(),
-  election_date: z.string(),
+  election_date: z.string().transform(normalizeDateOnly),
   registration_opens_at: z.string(),
   registration_closes_at: z.string(),
   political_parties: z.array(sircPoliticalPartySchema),

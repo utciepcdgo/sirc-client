@@ -24,6 +24,7 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '#/components/ui/empty'
+import { formatDateOnly } from '#/features/sirc/lib/date-only'
 
 export const Route = createFileRoute('/_portal/')({
   head: () => ({
@@ -78,7 +79,7 @@ function DashboardPage() {
             <div>
               <CardTitle>Calendario de registro</CardTitle>
               <CardDescription>
-                Jornada electoral: {formatDate(process.election_date)}
+                Jornada electoral: {formatDateOnly(process.election_date)}
               </CardDescription>
             </div>
           </CardHeader>
@@ -184,12 +185,6 @@ function ProcessFact({
         </span>
       </span>
     </div>
-  )
-}
-
-function formatDate(value: string): string {
-  return new Intl.DateTimeFormat('es-MX', { dateStyle: 'long' }).format(
-    new Date(value),
   )
 }
 
